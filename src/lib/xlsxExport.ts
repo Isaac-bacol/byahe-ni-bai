@@ -1,4 +1,5 @@
 // Zero-dependency OOXML (.xlsx) spreadsheet generator with embedded PNG logo support
+import { labelWithUnit, type ReportLine } from './report';
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -145,11 +146,8 @@ export interface ExcelReportPayload {
   roleLabel: string;
   municipality: string;
   generatedAt: string;
-  tripCount: number;
-  distanceKm: number;
-  fuelCost: number;
-  fares: number;
-  netEarnings: number;
+  range: string;
+  summary: ReportLine[];
   trips: ReportTripRow[];
   logoBytes?: Uint8Array | null;
 }
@@ -176,27 +174,25 @@ export function buildBrandedReportXlsx(payload: ExcelReportPayload): Uint8Array 
   rowsXml.push(
     `<row r="2" ht="18" customHeight="1">${inlineStrCell(
       'B2',
-      `${payload.periodLabel} • Driver: ${payload.accountName} (${payload.roleLabel}) • ${payload.municipality}, Bohol`,
+      `${payload.periodLabel} • ${payload.accountName} (${payload.roleLabel}) • ${payload.municipality}, Bohol`,
       2
     )}</row>`
   );
   rowsXml.push(
-    `<row r="3" ht="18" customHeight="1">${inlineStrCell('B3', `Generated: ${payload.generatedAt}`, 2)}</row>`
+    `<row r="3" ht="18" customHeight="1">${inlineStrCell('B3', `${payload.range} • Generated: ${payload.generatedAt}`, 2)}</row>`
   );
 
-  // Row 5: Summary Strip
-  rowsXml.push(
-    `<row r="5" ht="20" customHeight="1">` +
-      inlineStrCell('A5', 'Summary', 6) +
-      inlineStrCell('B5', `Trips: ${payload.tripCount}`, 6) +
-      inlineStrCell('C5', `Distance: ${payload.distanceKm} km`, 6) +
-      inlineStrCell('D5', `Fuel: PHP ${payload.fuelCost.toFixed(2)}`, 6) +
-      inlineStrCell('E5', `Fares: PHP ${payload.fares.toFixed(2)}`, 6) +
-      inlineStrCell('F5', `Net: PHP ${payload.netEarnings.toFixed(2)}`, 6) +
-    `</row>`
-  );
+  // Row 5+: Summary
+  rowsXml.push(`<row r="5" ht="20" customHeight="1">${inlineStrCell('B5', 'Summary', 3)}${inlineStrCell('C5', 'Value', 3)}</row>`);
+  payload.summary.forEach((line, i) => {
+    const r = 6 + i;
+    rowsXml.push(
+      `<row r="${r}">${inlineStrCell(`B${r}`, labelWithUnit(line), 4)}${numCell(`C${r}`, line.value, line.unit === 'peso' ? 5 : 4)}</row>`
+    );
+  });
 
-  // Row 7: Table Headers
+  // Trip table
+  const headerRow = 7 + payload.summary.length;
   const headers = [
     'Date',
     'Origin',
@@ -204,19 +200,18 @@ export function buildBrandedReportXlsx(payload: ExcelReportPayload): Uint8Array 
     'Distance (km)',
     'Vehicle',
     'Purpose',
-    'Fuel (PHP)',
+    'Trip fuel (PHP)',
     'Fare (PHP)',
-    'Net (PHP)',
+    'Trip net (PHP)',
   ];
   rowsXml.push(
-    `<row r="7" ht="22" customHeight="1">${headers
-      .map((h, idx) => inlineStrCell(`${colLetter(idx)}7`, h, 3))
+    `<row r="${headerRow}" ht="22" customHeight="1">${headers
+      .map((h, idx) => inlineStrCell(`${colLetter(idx)}${headerRow}`, h, 3))
       .join('')}</row>`
   );
 
-  // Row 8+: Trip Rows
   payload.trips.forEach((trip, i) => {
-    const r = 8 + i;
+    const r = headerRow + 1 + i;
     rowsXml.push(
       `<row r="${r}">` +
         inlineStrCell(`A${r}`, trip.date, 4) +
@@ -233,13 +228,13 @@ export function buildBrandedReportXlsx(payload: ExcelReportPayload): Uint8Array 
   });
 
   // Totals Row
-  const totalRowNum = 8 + payload.trips.length;
+  const totalRowNum = headerRow + 1 + payload.trips.length;
   rowsXml.push(
     `<row r="${totalRowNum}" ht="20" customHeight="1">` +
-      inlineStrCell(`A${totalRowNum}`, 'TOTAL', 6) +
+      inlineStrCell(`A${totalRowNum}`, 'TRIP TOTAL', 6) +
       inlineStrCell(`B${totalRowNum}`, `${payload.trips.length} trip(s)`, 6) +
       inlineStrCell(`C${totalRowNum}`, '', 6) +
-      numCell(`D${totalRowNum}`, payload.distanceKm, 6) +
+      numCell(`D${totalRowNum}`, payload.trips.reduce((a, t) => a + t.distance_km, 0), 6) +
       inlineStrCell(`E${totalRowNum}`, '', 6) +
       inlineStrCell(`F${totalRowNum}`, '', 6) +
       numCell(`G${totalRowNum}`, payload.trips.reduce((a, t) => a + t.fuel_cost, 0), 6) +
@@ -253,8 +248,8 @@ export function buildBrandedReportXlsx(payload: ExcelReportPayload): Uint8Array 
   <sheetViews><sheetView workbookViewId="0"/></sheetViews>
   <sheetFormatPr defaultRowHeight="18"/>
   <cols>
-    <col min="1" max="1" width="14" customWidth="1"/>
-    <col min="2" max="2" width="24" customWidth="1"/>
+    <col min="1" max="1" width="17" customWidth="1"/>
+    <col min="2" max="2" width="36" customWidth="1"/>
     <col min="3" max="3" width="24" customWidth="1"/>
     <col min="4" max="4" width="14" customWidth="1"/>
     <col min="5" max="5" width="22" customWidth="1"/>

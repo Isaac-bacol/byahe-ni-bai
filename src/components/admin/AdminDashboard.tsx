@@ -10,19 +10,37 @@ import {
   Sparkles,
   Search,
   Check,
-  TrendingUp,
   ArrowUpRight,
   Globe,
   AlertTriangle,
   X,
-  ShieldCheck,
 } from 'lucide-react';
 import { PageHeader } from '../common/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
-import type { FuelType } from '../../types';
+import type { FuelPriceRecord, FuelType } from '../../types';
 import { PriceComparisonView } from '../fuel/PriceComparisonView';
 import { syncFuelPriceFeed } from '../../lib/fuelPriceSync';
+import { SEED_FUEL_PURCHASES, SEED_USERS } from '../../lib/storage';
+
+const FEED_NAME = 'FuelPrice PH (www.fuelprice.ph)';
+const REGULAR_ESTIMATE = 'Estimate: gasoline minus ₱1.50';
+
+// Built into the app, not registered by anyone. The built-in admin account is a real sign-in.
+const SAMPLE_USER_IDS = new Set(SEED_USERS.filter(u => u.role !== 'admin').map(u => u.id));
+const SAMPLE_RECEIPT_IDS = new Set(SEED_FUEL_PURCHASES.map(f => f.id));
+
+const priceText = (record?: FuelPriceRecord) => (record ? `₱${record.price_per_liter.toFixed(2)}` : 'No price');
+
+const priceSource = (record?: FuelPriceRecord) => {
+  if (!record) return 'Not set';
+  // The weekly feed has no Regular price; DataContext works it out from gasoline.
+  if (record.fuel_type === 'Regular' && record.station_name === FEED_NAME) return REGULAR_ESTIMATE;
+  return record.station_name || 'Unknown source';
+};
+
+const priceDate = (record?: FuelPriceRecord) =>
+  record ? new Date(record.date_recorded).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
 
 interface Props {
   onNavigate?: (tab: string) => void;
@@ -49,7 +67,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
   // Fuel Price Benchmark State
   const [isPriceModalOpen, setIsPriceModalOpen] = useState(false);
   const [priceFuelType, setPriceFuelType] = useState<FuelType>('Gasoline');
-  const [priceValue, setPriceValue] = useState<number>(63.85);
+  const [priceValue, setPriceValue] = useState<number | ''>('');
   const [calibrateFeedback, setCalibrateFeedback] = useState<string | null>(null);
 
   // Filtered users calculation
@@ -72,75 +90,55 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
   const tricycleCount = allUsers.filter(u => u.user_type === 'tricycle').length;
   const adminCount = allUsers.filter(u => u.user_type === 'admin').length;
 
-  const handleOpenUpdateModal = (
-    fuel: FuelType = 'Gasoline',
-    currentPrice: number = 63.85
-  ) => {
+  const sampleCount = allUsers.filter(u => SAMPLE_USER_IDS.has(u.id)).length;
+  const priceFor = (fuel: FuelType) => fuelPrices.find(p => p.fuel_type === fuel);
+
+  const handleOpenUpdateModal = (fuel: FuelType) => {
     setPriceFuelType(fuel);
-    setPriceValue(currentPrice);
+    setPriceValue(priceFor(fuel)?.price_per_liter ?? '');
     setIsPriceModalOpen(true);
   };
 
   const handleAutoCalibrateAllFromFuelWatch = async () => {
     const feed = await syncFuelPriceFeed(true);
-    const defaults: { fuel_type: FuelType; price_per_liter: number }[] = [
+    if (!feed.isLiveSynced) {
+      setCalibrateFeedback("Couldn't get prices from fuelprice.ph. No prices were changed.");
+      setTimeout(() => setCalibrateFeedback(null), 4000);
+      return;
+    }
+    const prices: { fuel_type: FuelType; price_per_liter: number; source?: string }[] = [
       { fuel_type: 'Gasoline', price_per_liter: feed.gasoline.price },
       { fuel_type: 'Diesel', price_per_liter: feed.diesel.price },
       { fuel_type: 'Premium 95', price_per_liter: feed.premium95.price },
-      { fuel_type: 'Regular', price_per_liter: Math.max(40, Math.round((feed.gasoline.price - 1.5) * 100) / 100) },
+      { fuel_type: 'Regular', price_per_liter: Math.max(40, Math.round((feed.gasoline.price - 1.5) * 100) / 100), source: REGULAR_ESTIMATE },
     ];
 
-    defaults.forEach(d => {
+    prices.forEach(d => {
       addOrUpdateFuelPrice({
         municipality: 'Province of Bohol',
-        station_name: 'FuelPrice PH (www.fuelprice.ph)',
+        station_name: d.source ?? FEED_NAME,
         fuel_type: d.fuel_type,
         price_per_liter: d.price_per_liter,
       });
     });
 
     setCalibrateFeedback(
-      `Official Bohol benchmarks synced to fuelprice.ph (${feed.effectiveDateDisplay})!`
+      `Prices updated from fuelprice.ph, effective ${feed.effectiveDateDisplay}. Regular is estimated from gasoline.`
     );
     setTimeout(() => setCalibrateFeedback(null), 4000);
   };
 
-  const handleApplyTuesdayHike = () => {
-    const hikes: { [key in FuelType]?: number } = {
-      Gasoline: 1.80,
-      Diesel: 2.20,
-      'Premium 95': 1.85,
-      Regular: 1.60,
-    };
-
-    const targetFuels: FuelType[] = ['Gasoline', 'Diesel', 'Premium 95', 'Regular'];
-    targetFuels.forEach(ft => {
-      const existing = fuelPrices.find(p => p.fuel_type === ft);
-      const base = existing ? existing.price_per_liter : (ft === 'Gasoline' ? 72.29 : ft === 'Diesel' ? 90.54 : ft === 'Premium 95' ? 73.91 : 70.80);
-      const increase = hikes[ft] || 0;
-      addOrUpdateFuelPrice({
-        municipality: 'Province of Bohol',
-        station_name: 'FuelPrice PH (Post-Tuesday Advisory)',
-        fuel_type: ft,
-        price_per_liter: Math.round((base + increase) * 100) / 100,
-      });
-    });
-
-    setCalibrateFeedback('Applied Tuesday benchmark adjustment (+₱1.80 Gas, +₱2.20 Diesel)!');
-    setTimeout(() => setCalibrateFeedback(null), 4000);
-  };
-
   const handleQuickAdjust = (fuel: FuelType, delta: number) => {
-    const existing = fuelPrices.find(p => p.fuel_type === fuel);
-    const base = existing ? existing.price_per_liter : (fuel === 'Gasoline' ? 72.29 : fuel === 'Diesel' ? 90.54 : fuel === 'Premium 95' ? 73.91 : 70.80);
-    const newPrice = Math.round((base + delta) * 100) / 100;
+    const existing = priceFor(fuel);
+    if (!existing) return;
+    const newPrice = Math.round((existing.price_per_liter + delta) * 100) / 100;
     addOrUpdateFuelPrice({
       municipality: 'Province of Bohol',
-      station_name: 'FuelPrice PH (www.fuelprice.ph)',
+      station_name: 'Set by an admin',
       fuel_type: fuel,
       price_per_liter: newPrice,
     });
-    setCalibrateFeedback(`Adjusted ${fuel} benchmark to ₱${newPrice.toFixed(2)}/L`);
+    setCalibrateFeedback(`Changed ${fuel} to ₱${newPrice.toFixed(2)}/L`);
     setTimeout(() => setCalibrateFeedback(null), 3000);
   };
 
@@ -148,12 +146,12 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
     e.preventDefault();
     addOrUpdateFuelPrice({
       municipality: 'Province of Bohol',
-      station_name: 'FuelPrice PH (www.fuelprice.ph)',
+      station_name: 'Set by an admin',
       fuel_type: priceFuelType,
       price_per_liter: Number(priceValue),
     });
     setIsPriceModalOpen(false);
-    setCalibrateFeedback(`Successfully updated ${priceFuelType} benchmark to ₱${Number(priceValue).toFixed(2)}/L`);
+    setCalibrateFeedback(`Changed ${priceFuelType} to ₱${Number(priceValue).toFixed(2)}/L`);
     setTimeout(() => setCalibrateFeedback(null), 3000);
   };
 
@@ -167,9 +165,9 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
       <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          ['Accounts', String(allUsers.length), `${motoristCount} motorists, ${habalCount + tricycleCount} drivers`],
+          ['Accounts', String(allUsers.length), `${motoristCount} motorists, ${habalCount + tricycleCount} drivers${sampleCount ? `. Includes ${sampleCount} sample ${sampleCount === 1 ? 'account' : 'accounts'}` : ''}`],
           ['Trips recorded', String(trips.length), 'All users'],
-          ['Gasoline', `₱${(fuelPrices.find(p => p.fuel_type === 'Gasoline')?.price_per_liter ?? 63.85).toFixed(2)}`, 'Bohol estimate per liter'],
+          ['Gasoline', priceText(priceFor('Gasoline')), `Per liter. ${priceSource(priceFor('Gasoline'))}, ${priceDate(priceFor('Gasoline'))}`],
           ['Database', supabaseConnected ? 'Connected' : isSyncing ? 'Checking' : 'Offline', supabaseConnected ? 'Supabase' : 'Saving on this device only'],
         ].map(([label, value, note]) => (
           <div key={label} className="glass-panel rounded-2xl p-4">
@@ -195,7 +193,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
           aria-pressed={activeAdminTab === 'fuelwatch'}
         >
           <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-          <span>FuelWatch PH Live</span>
+          <span>Pump prices</span>
         </button>
 
         <button
@@ -203,7 +201,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
           aria-pressed={activeAdminTab === 'prices'}
         >
           <Fuel className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-          <span>Price Benchmarks</span>
+          <span>App prices</span>
         </button>
 
         <button
@@ -228,7 +226,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 <span>Registered Bohol Motorists & Drivers</span>
               </h2>
               <p className="text-xs text-muted mt-0.5">
-                Central user database with verified driver designations, vehicle roles, and Bohol municipalities
+                Roles and towns are what each person entered. The app doesn't verify them.
               </p>
             </div>
             <div className="flex items-center space-x-2 shrink-0">
@@ -318,13 +316,12 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center space-x-3 min-w-0">
-                      <div className="relative shrink-0">
+                      <div className="shrink-0">
                         <img
                           src={u.avatar_url}
                           alt={u.name}
                           className="w-11 h-11 rounded-2xl object-cover border border-slate-200/80 dark:border-slate-700/80 "
                         />
-                        <span className="w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 absolute -bottom-0.5 -right-0.5 " />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center space-x-1.5">
@@ -365,11 +362,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                         {u.municipality}, Bohol
                       </span>
                     </div>
-
-                    <div className="flex items-center space-x-1 text-xs font-mono shrink-0">
-                      <ShieldCheck className="w-3 h-3 text-emerald-500" />
-                      <span>Verified Driver</span>
-                    </div>
+                    {SAMPLE_USER_IDS.has(u.id) && <span className="shrink-0 font-semibold">Sample account</span>}
                   </div>
                 </div>
               ))}
@@ -396,15 +389,11 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center space-x-1.5 text-amber-900 dark:text-amber-300 font-bold text-sm">
                   <Fuel className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                  <span>Bohol Provincial Fuel Benchmarks</span>
+                  <span>Fuel prices used in the app</span>
                 </div>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white ">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white mr-1.5 " />
-                  FuelWatch PH Bohol Feed
-                </span>
               </div>
               <p className="text-xs text-muted dark:text-slate-300 max-w-2xl leading-relaxed">
-                Official benchmark prices for Bohol's 48 municipalities, referenced from live station rates on <strong>FuelPrice PH (www.fuelprice.ph)</strong>. Calibrating benchmarks here automatically updates trip calculators, TODA boundary accounting, and driver fill-up estimators.
+                The app uses these prices for its fuel cost estimates. They come from the weekly averages on <strong>fuelprice.ph</strong>, or from an admin. They aren't official Bohol prices or prices from each station.
               </p>
             </div>
 
@@ -414,7 +403,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 onClick={() => setActiveAdminTab('fuelwatch')}
                 className="btn btn-primary"
               >
-                <span>Live Bohol Monitor</span>
+                <span>See pump prices</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
               <a
@@ -441,10 +430,10 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl glass-panel-subtle ">
             <div>
               <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100">
-                1-Click Benchmark Calibration
+                Update prices
               </h4>
               <p className="text-xs text-muted ">
-                Synchronize with live crowdsourced Bohol averages or preview Tuesday price adjustments
+                Get the latest weekly averages from fuelprice.ph, or enter a price yourself
               </p>
             </div>
 
@@ -453,28 +442,18 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 type="button"
                 onClick={handleAutoCalibrateAllFromFuelWatch}
                 className="px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-900 dark:text-amber-300 text-xs font-bold flex items-center space-x-1.5 hover:bg-amber-500/25 cursor-pointer transition-colors "
-                title="Sync benchmarks with FuelWatch PH Bohol crowdsourced averages"
+                title="Get the latest weekly averages from fuelprice.ph"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>Sync with FuelWatch PH</span>
+                <span>Get fuelprice.ph prices</span>
               </button>
 
               <button
-                type="button"
-                onClick={handleApplyTuesdayHike}
-                className="px-3 py-1.5 rounded-xl border border-red-500/40 bg-red-500/15 text-red-700 dark:text-red-300 text-xs font-bold flex items-center space-x-1.5 hover:bg-red-500/25 cursor-pointer transition-colors "
-                title="Apply upcoming Tuesday projected price hike (+₱1.80 Gas, +₱2.20 Diesel)"
-              >
-                <TrendingUp className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
-                <span>Apply Tuesday Hike</span>
-              </button>
-
-              <button
-                onClick={() => handleOpenUpdateModal('Gasoline', 63.85)}
+                onClick={() => handleOpenUpdateModal('Gasoline')}
                 className="btn btn-primary"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Custom Benchmark</span>
+                <span>Enter a price</span>
               </button>
             </div>
           </div>
@@ -484,35 +463,26 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
             {[
               {
                 type: 'Gasoline' as FuelType,
-                defaultPrice: 63.85,
                 grade: 'Unleaded (91/95 RON)',
-                tuesdayHike: '+₱1.80 / L projected Tue',
                 accentColor: 'border-emerald-500/30',
               },
               {
                 type: 'Diesel' as FuelType,
-                defaultPrice: 58.90,
                 grade: 'Euro 4 / Euro 5',
-                tuesdayHike: '+₱2.20 / L projected Tue',
                 accentColor: 'border-blue-500/30',
               },
               {
                 type: 'Premium 95' as FuelType,
-                defaultPrice: 66.50,
                 grade: 'High Octane 95+',
-                tuesdayHike: '+₱1.85 / L projected Tue',
                 accentColor: 'border-amber-500/30',
               },
               {
                 type: 'Regular' as FuelType,
-                defaultPrice: 62.40,
                 grade: 'Regular 91 RON',
-                tuesdayHike: '+₱1.60 / L projected Tue',
                 accentColor: 'border-blue-500/30',
               },
             ].map(item => {
-              const current = fuelPrices.find(p => p.fuel_type === item.type);
-              const price = current ? current.price_per_liter : item.defaultPrice;
+              const current = priceFor(item.type);
 
               return (
                 <div
@@ -524,22 +494,16 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                       <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100">{item.type}</h4>
                       <span className="text-xs text-muted font-medium">{item.grade}</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/30 ">
-                      FuelWatch Ref
-                    </span>
                   </div>
 
                   <div>
                     <div className="flex items-baseline space-x-1">
                       <span className="text-3xl font-sign font-extrabold text-slate-900 dark:text-white">
-                        ₱{price.toFixed(2)}
+                        {priceText(current)}
                       </span>
-                      <span className="text-xs text-muted font-medium">/ Liter</span>
+                      {current && <span className="text-xs text-muted font-medium">/ Liter</span>}
                     </div>
-                    <div className="mt-1 flex items-center space-x-1 text-xs font-semibold text-red-600 dark:text-red-400">
-                      <TrendingUp className="w-3 h-3 shrink-0" />
-                      <span>{item.tuesdayHike}</span>
-                    </div>
+                    <p className="mt-1 text-xs text-muted">{priceSource(current)}, {priceDate(current)}</p>
                   </div>
 
                   {/* Quick Adjust buttons */}
@@ -548,6 +512,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                       <button
                         type="button"
                         onClick={() => handleQuickAdjust(item.type, -0.50)}
+                        disabled={!current}
                         className="btn btn-secondary"
                         title="Decrease by ₱0.50"
                       >
@@ -556,6 +521,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                       <button
                         type="button"
                         onClick={() => handleQuickAdjust(item.type, 0.50)}
+                        disabled={!current}
                         className="btn btn-secondary"
                         title="Increase by ₱0.50"
                       >
@@ -565,10 +531,10 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
                     <button
                       type="button"
-                      onClick={() => handleOpenUpdateModal(item.type, price)}
+                      onClick={() => handleOpenUpdateModal(item.type)}
                       className="btn btn-primary"
                     >
-                      Calibrate
+                      Edit
                     </button>
                   </div>
                 </div>
@@ -582,15 +548,9 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <div>
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center space-x-2">
                   <Fuel className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                  <span>Official Bohol Fuel Price Benchmarks</span>
+                  <span>Where each price came from</span>
                 </h3>
-                <p className="text-xs text-muted mt-0.5">
-                  Synchronized against FuelWatch PH Bohol crowdsourced monitor
-                </p>
               </div>
-              <span className="text-xs font-mono text-muted">
-                Scope: All 48 Municipalities
-              </span>
             </div>
 
             <div className="overflow-x-auto">
@@ -598,41 +558,33 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 <thead>
                   <tr className="border-b border-slate-200/50 dark:border-slate-800/60 text-muted font-bold text-xs">
                     <th className="py-2.5 px-3">Fuel Type</th>
-                    <th className="py-2.5 px-3">Provincial Benchmark</th>
-                    <th className="py-2.5 px-3">Reference Source</th>
-                    <th className="py-2.5 px-3">Upcoming Trend</th>
+                    <th className="py-2.5 px-3">Price</th>
+                    <th className="py-2.5 px-3">Source</th>
+                    <th className="py-2.5 px-3">Date</th>
                     <th className="py-2.5 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/50 dark:divide-slate-800/60">
-                  {[
-                    { type: 'Gasoline' as FuelType, trend: '+₱1.80 Tue' },
-                    { type: 'Diesel' as FuelType, trend: '+₱2.20 Tue' },
-                    { type: 'Premium 95' as FuelType, trend: '+₱1.85 Tue' },
-                    { type: 'Regular' as FuelType, trend: '+₱1.60 Tue' },
-                  ].map(f => {
-                    const rec = fuelPrices.find(p => p.fuel_type === f.type);
-                    const price = rec?.price_per_liter || (f.type === 'Gasoline' ? 63.85 : f.type === 'Diesel' ? 58.90 : f.type === 'Premium 95' ? 66.50 : 62.40);
+                  {(['Gasoline', 'Diesel', 'Premium 95', 'Regular'] as FuelType[]).map(type => {
+                    const rec = priceFor(type);
                     return (
-                      <tr key={f.type} className="hover:bg-white/10 dark:hover:bg-white/5 transition-colors">
+                      <tr key={type} className="hover:bg-white/10 dark:hover:bg-white/5 transition-colors">
                         <td className="py-3 px-3 font-bold text-slate-800 dark:text-slate-100">
-                          {f.type}
+                          {type}
                         </td>
                         <td className="py-3 px-3 font-bold text-amber-600 dark:text-amber-400 text-sm">
-                          ₱{price.toFixed(2)} / L
+                          {rec ? `${priceText(rec)} / L` : priceText(rec)}
                         </td>
                         <td className="py-3 px-3">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-400/30 ">
-                            FuelWatch PH (Bohol Live)
-                          </span>
+                          {priceSource(rec)}
                         </td>
-                        <td className="py-3 px-3 text-red-600 dark:text-red-400 font-semibold text-xs">
-                          {f.trend}
+                        <td className="py-3 px-3 text-muted">
+                          {priceDate(rec)}
                         </td>
                         <td className="py-3 px-3 text-right">
                           <button
                             type="button"
-                            onClick={() => handleOpenUpdateModal(f.type, price)}
+                            onClick={() => handleOpenUpdateModal(type)}
                             className="btn btn-secondary"
                           >
                             Edit
@@ -699,25 +651,25 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
                 <span className="text-xs font-bold text-muted block mb-0.5">Total Users</span>
                 <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{allUsers.length}</span>
-                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">Accounts</span>
+                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">{sampleCount ? `Includes ${sampleCount} sample` : 'Accounts'}</span>
               </div>
 
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
                 <span className="text-xs font-bold text-muted block mb-0.5">Trips Logged</span>
                 <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{trips.length}</span>
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 block mt-0.5">Island-wide</span>
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 block mt-0.5">All users</span>
               </div>
 
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
                 <span className="text-xs font-bold text-muted block mb-0.5">Fuel Receipts</span>
-                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{fuelPurchases.length}</span>
-                <span className="text-xs text-amber-600 dark:text-amber-400 block mt-0.5">Purchases</span>
+                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{fuelPurchases.filter(f => !SAMPLE_RECEIPT_IDS.has(f.id)).length}</span>
+                <span className="text-xs text-amber-600 dark:text-amber-400 block mt-0.5">Without samples</span>
               </div>
 
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
                 <span className="text-xs font-bold text-muted block mb-0.5">Gas Stations</span>
                 <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{fuelStations.filter(f => f.is_active).length}</span>
-                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">Bohol Feed</span>
+                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">Active in the app's list</span>
               </div>
             </div>
           </div>
@@ -734,14 +686,14 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                     Danger Zone: Reset Demo Records
                   </h4>
                   <p className="text-xs text-muted dark:text-slate-300 mt-0.5 max-w-xl leading-relaxed">
-                    Restores all Bohol motorist and driver sample accounts, recent trips, and benchmark fuel prices to their default state. This action cannot be undone.
+                    Clears the trips saved on this device and replaces its accounts, vehicles, allowances, fuel receipts, stations and fuel prices with the app's built-in data, including samples. It can't be undone.
                   </p>
                 </div>
               </div>
 
               <button
                 onClick={() => {
-                  if (confirm('Are you sure you want to reset all Bohol demo data back to default state? This will clear custom trips and restore initial accounts.')) {
+                  if (confirm('Clear the trips saved on this device, and replace its accounts, vehicles, allowances, fuel receipts, stations and fuel prices with built-in data, including samples? This can\'t be undone.')) {
                     resetDataToDemo();
                   }
                 }}
@@ -761,64 +713,21 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
             <div>
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
-                  Calibrate Fuel Price Benchmark
+                  Edit fuel price
                 </h3>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/30 ">
-                  Ref: FuelWatch PH
-                </span>
-              </div>
-              <p className="text-xs text-muted mt-0.5">
-                Sets the official reference benchmark for all 48 Bohol municipalities
-              </p>
-            </div>
-
-            {/* FuelWatch PH Quick-Fill Helper Box */}
-            <div className="p-3.5 rounded-xl glass-panel-subtle space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-amber-900 dark:text-amber-300">
-                  FuelWatch PH Bohol Averages:
-                </span>
                 <a
                   href="https://www.fuelprice.ph"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline flex items-center space-x-0.5"
+                  className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1"
                 >
-                  <span>Verify on fuelprice.ph</span>
-                  <ExternalLink className="w-2.5 h-2.5" />
+                  <span>Check fuelprice.ph</span>
+                  <ExternalLink className="size-3" />
                 </a>
               </div>
-
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => { setPriceFuelType('Gasoline'); setPriceValue(63.85); }}
-                  className="chip" aria-pressed={priceFuelType === 'Gasoline' && priceValue === 63.85}
-                >
-                  Gasoline: <strong>₱63.85</strong>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setPriceFuelType('Diesel'); setPriceValue(58.90); }}
-                  className="chip" aria-pressed={priceFuelType === 'Diesel' && priceValue === 58.90}
-                >
-                  Diesel: <strong>₱58.90</strong>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setPriceFuelType('Premium 95'); setPriceValue(66.50); }}
-                  className="chip" aria-pressed={priceFuelType === 'Premium 95' && priceValue === 66.50}
-                >
-                  Prem 95: <strong>₱66.50</strong>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setPriceFuelType('Regular'); setPriceValue(62.40); }}
-                  className="chip" aria-pressed={priceFuelType === 'Regular' && priceValue === 62.40}
-                >
-                  Regular: <strong>₱62.40</strong>
-                </button>
-              </div>
+              <p className="text-xs text-muted mt-0.5">
+                The app uses this price for fuel cost estimates. It will show as set by an admin.
+              </p>
             </div>
 
             <form onSubmit={handleUpdatePrice} className="space-y-3.5 text-xs">
@@ -829,8 +738,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                   onChange={e => {
                     const val = e.target.value as FuelType;
                     setPriceFuelType(val);
-                    const def = fuelPrices.find(p => p.fuel_type === val)?.price_per_liter || (val === 'Gasoline' ? 63.85 : val === 'Diesel' ? 58.90 : val === 'Premium 95' ? 66.50 : 62.40);
-                    setPriceValue(def);
+                    setPriceValue(priceFor(val)?.price_per_liter ?? '');
                   }}
                   className="glass-input w-full px-3 py-2 rounded-xl text-slate-900 dark:text-slate-100"
                 >
@@ -843,14 +751,15 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
               <div>
                 <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
-                  Benchmark Price per Liter (₱)
+                  Price per liter (₱)
                 </label>
                 <input
                   type="number"
-                  step="0.05"
+                  min="0.01"
+                  step="0.01"
                   required
                   value={priceValue}
-                  onChange={e => setPriceValue(Number(e.target.value))}
+                  onChange={e => setPriceValue(e.target.value === '' ? '' : Number(e.target.value))}
                   className="glass-input w-full px-3 py-2 rounded-xl font-bold text-base text-amber-900 dark:text-amber-300"
                 />
               </div>
@@ -867,7 +776,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                   type="submit"
                   className="btn btn-primary"
                 >
-                  Save Benchmark
+                  Save price
                 </button>
               </div>
             </form>
