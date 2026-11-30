@@ -21,6 +21,15 @@ test('copies real emails in lower case and gives made-up or broken ones a placeh
   assert.deepEqual(plan.needsEmail, [B, C]);
 });
 
+// ROLLOUT.md step 5.3 uses this for a driver whose real email is not confirmed yet.
+test('an account set to its own placeholder is copied with it, and still needs a real email', () => {
+  const account = { id: A, email: `${A}@no-email.invalid` };
+  const first = planCopy([account], []);
+  assert.deepEqual([first.create, first.needsEmail, first.problems], [[account], [A], []]);
+  const again = planCopy([account], [account]);
+  assert.deepEqual([again.create, again.needsEmail, again.problems, again.alreadyCopied], [[], [A], [], 1]);
+});
+
 test('never copies the old default admin', () => {
   const plan = planCopy(
     [{ id: 'a0000000-0000-0000-0000-000000000001', email: 'x@example.test' }, { id: A, email: 'Admin@Gmail.com' }],

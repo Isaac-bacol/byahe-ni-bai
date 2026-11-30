@@ -87,7 +87,13 @@ Create and test an ordinary account with an email that is not used in the app. U
 
 1. **Create your admin account:** use **Add user** with an email that is not already used in the app and a strong, new password. Choose **Auto Confirm User** for your own admin account only, **never for drivers**.
 2. Open `supabase/admin/add_admin.sql`, put your admin email between the quotes, and run it in SQL Editor. Do not save your email in the project file.
-3. **Review every email in the `users` table.** Anyone could change them before now, so compare them with details you trust, such as older messages. Ask drivers about anything unusual, outside the app. **Do not copy an account with an email you do not trust.** Never trust an old "admin" label either.
+3. **Check and fix every driver's email before copying.** A wrong email could let someone else reset the password and take the account. Anyone can still change this table, so do this and items 4 to 6 in one go:
+   - Make a private list of each **account ID** and its **confirmed email**. Contact each driver using details you already trust, **not the emails or phone numbers in the table**. Confirm who they are and that the account is theirs. A matching name is not enough. Keep the list out of the project folder and chats.
+   - Check carefully for emails that cannot be real, such as a Gmail address with fewer than 6 characters before the `@`.
+   - In **Table Editor > users**, find each row by its **account ID**. If the email is wrong, change **only `email`** to the confirmed one. Do not change `id`, `role` or anything else, and do not delete the row.
+   - If you cannot confirm an email yet, change it to `ACCOUNT-ID@no-email.invalid`, using that row's full ID. It cannot receive reset emails, so the driver cannot use the new sign-in until item 7.
+   - Until the new app is live, a driver whose email you changed signs in to the old app with the new email or their name.
+   - Compare every row with your private list again. Never trust an old "admin" label.
 4. In the project folder, check the accounts. This changes nothing:
 
    ```powershell
@@ -95,24 +101,25 @@ Create and test an ordinary account with an email that is not used in the app. U
    ```
 
    It asks for the project URL and secret key. The key stays hidden and is not saved. **Check that it is the live project.** Fix every problem it lists before continuing.
-5. Copy the accounts. Old passwords are not copied, and no emails are sent:
+5. **Only if every email still matches your list, straight away,** copy the accounts. Old passwords are not copied, and no emails are sent:
 
    ```powershell
    node scripts/accounts.ts copy
    ```
 
-6. The tool also lists the IDs of drivers who need a real email. **Confirm who each driver is outside the app** (a matching name is not enough), then run this for their account ID:
+6. **Straight after copying,** open **Authentication > Users**. Check every copied **account ID and email** against your private list. This is now the list that counts for sign-in. **If any email is wrong, stop:** do not release the app or lock the database. Use `set-email` (item 7) right away. If it refuses, someone may already have used the account, so leave it alone and get help.
+7. The tool also lists the IDs of drivers who need a real email. **Confirm who each driver is outside the app** (a matching name is not enough), then run this for their account ID:
 
    ```powershell
    node scripts/accounts.ts set-email
    ```
 
    It works only for accounts that have not been used. If it stops, get help instead of going around it.
-7. Tell drivers the date, that they will need to set a **new password** with "Forgot password?", and that they must sign in with their email. Ask them **not to clear their browser data**, and to open the new app on every phone they used. **They must wait until the new app is live before resetting their password.**
+8. Tell drivers the date, that they will need to set a **new password** with "Forgot password?", and that they must sign in with their email. Ask them **not to clear their browser data**, and to open the new app on every phone they used. **They must wait until the new app is live before resetting their password.**
 
 ## 6. Release the new app at a quiet time (live)
 
-1. Make sure your admin password works and you have the Vercel and Supabase pages open. Run the account **check** and **copy** again to include anyone new.
+1. Make sure your admin password works and you have the Vercel and Supabase pages open. Run the account **check** again. If there is anyone new, do step 5, items 3 to 7, for them before continuing. Compare **all** emails in **Authentication > Users** with your private list again.
 2. Merge the branch into `main` and push it. Wait for Vercel to finish the **Production** release.
 3. Straight away, test:
    - **admin:** sign in at `admin.html`; a wrong password and an empty form must not work
@@ -123,7 +130,7 @@ Create and test an ordinary account with an email that is not used in the app. U
 
 ## 7. Lock the database (live, straight after the tests pass)
 
-1. Make, test and encrypt a **new backup** (step 1.3 to 1.5). Do not lock the database unless it says **Backup OK**. Then run the account **check** again. It must show **0 to copy** and **0 problems**. If someone new joined through the old app, run **copy** first, then the check again.
+1. Make, test and encrypt a **new backup** (step 1.3 to 1.5). Do not lock the database unless it says **Backup OK**. Then run the account **check** again. It must show **0 to copy** and **0 problems**. If someone new joined through the old app, do step 5, items 3 to 7, for them first, then run the check again. If it or the lock says an email **changed**, compare **Authentication > Users** and the `users` table with your private list. If **Authentication > Users** is right, correct only that `users` email and check again. If it is wrong, stop and follow step 5, item 6.
 2. In SQL Editor, run `supabase/migrations/20261130_02_auth_lock.sql`. If it says **Stopped**, nothing changed. If it stays locked or shows another error, run `rollback;` before trying again. Fix the cause and repeat these two steps. **Do not edit the file to skip a check.**
 3. Run `supabase/checks/01_before_you_start.sql` again:
    - every table must say `row rules on`
@@ -143,12 +150,12 @@ Create and test an ordinary account with an email that is not used in the app. U
 
 - Ask drivers to refresh any open app pages. Old pages may save only on that device until then. The new app uploads those records when the same driver signs in. **Allowances always stay on the device.**
 - If a driver sees "saved only on this device", they should stay connected and press **Try again**. They must not clear their browser data.
-- Help drivers with no working email (step 5.6). If the app asks whether older records are theirs, they should say **Yes** only if they made them. **No** keeps the records on that phone, out of view.
+- Help drivers with no working email (step 5, item 7). If the app asks whether older records are theirs, they should say **Yes** only if they made them. **No** keeps the records on that phone, out of view.
 - The old default admin cannot sign in. Keep its row, as it may own records. **Never use the old passkeys or default password again.** They stay in Git history, so change them anywhere else they were used.
 - Anyone who used their old password elsewhere should change it there too.
 - Check the Supabase logs for problems. They may not show whether data was misused before the lock; if you suspect it was, get advice about telling the people affected.
 - Replace the secret key if it was ever pasted somewhere unsafe.
-- Delete all encrypted backups on the planned date.
+- Delete all encrypted backups on the planned date, and your private email list once every driver can sign in.
 - Run `npm test` before any later change to the database rules.
 
 ## If something goes wrong
