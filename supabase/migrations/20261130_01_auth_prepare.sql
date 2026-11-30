@@ -1,5 +1,5 @@
--- Update 1 of 2: adds what the new sign-in needs. The old app keeps working.
--- THE DATABASE IS STILL OPEN after this. Only update 2 locks it. Safe to run again.
+-- Update 1 of 2: adds what the new sign-in needs and makes trips private. The old app keeps working.
+-- EVERYTHING EXCEPT TRIPS IS STILL OPEN after this. Only update 2 locks it all. Safe to run again.
 begin;
 set local lock_timeout = '10s';
 
@@ -9,6 +9,28 @@ alter table public.users
   add column if not exists privacy_accepted_at timestamptz;
 alter table public.vehicles add column if not exists version text;
 alter table public.trips add column if not exists vehicle_name text;
+
+-- Close trips to the old app BEFORE vehicle_name lets it save them. As soon as it can download one trip,
+-- it replaces every trip on the phone, and phones may hold the only copy. Skipped once the lock has run.
+do $$
+declare
+  old_policy record;
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'users' and column_name = 'password'
+  ) then
+    for old_policy in select policyname from pg_policies where schemaname = 'public' and tablename = 'trips' loop
+      execute format('drop policy %I on public.trips', old_policy.policyname);
+    end loop;
+    alter table public.trips enable row level security;
+    revoke all on public.trips from public, anon, authenticated;
+    grant select, insert, update, delete on public.trips to authenticated;
+    create policy "Own trips until the lock" on public.trips for all to authenticated
+      using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+  end if;
+end
+$$;
 
 -- Who is an admin. No policies and no grants, so the app can never read or change it.
 create table if not exists public.admin_members (

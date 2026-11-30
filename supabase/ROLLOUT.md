@@ -9,14 +9,19 @@ Only the owner runs these steps. Do them **in order**. If something looks differ
 
 Never put the Supabase **secret** or **service_role** key in the app, Vercel, GitHub, a file or a chat. Only the account tool in step 5 needs it.
 
+> **Trips may exist only on drivers' phones.** The live check on 2026-11-30 found 0 trips online, because the live
+> database cannot accept the old app's trips. **A database backup cannot include them.** Before step 4, ask every
+> driver not to clear their browser data, and not to remove the app or change phones.
+> Use only this version of update 1: an earlier draft could have erased those trips.
+
 ## 1. Check and back up (no changes)
 
 1. In Supabase, open **SQL Editor** and run `supabase/checks/01_before_you_start.sql`. It changes nothing and shows no names, emails or passwords. Save the result.
 2. **Stop and get help** if:
    - it shows an error
-   - it lists a table, view, trigger or function you do not recognise, or anything marked `VIEW` or `RUNS WITH OWNER RIGHTS`
+   - it lists a table, view, trigger, event trigger or function you do not recognise, or anything marked `VIEW` or `RUNS WITH OWNER RIGHTS`. Have its code checked first, including `rls_auto_enable`. After step 4, `is_admin`, `byahe_create_profile` and `byahe_sync_email` are expected
    - "emails used twice" is not 0
-   - "users whose ID cannot be copied" is more than 1 (the old default admin is expected)
+   - "users whose ID cannot be copied" is not 0 (the live check found no default admin account)
    - "sign-in accounts that already exist" is not 0
 3. Back up the live database. Supabase Free does not do this for you. Install the PostgreSQL command-line tools (the same version as your project, or newer). Copy the **Session pooler** connection details from **Connect** in Supabase, leave out the password, and type it when asked:
 
@@ -66,7 +71,7 @@ In Supabase, open **Authentication**:
 
 ## 4. First database update (live)
 
-In **SQL Editor**, run `supabase/migrations/20261130_01_auth_prepare.sql`. It only adds things, so the old app keeps working. **The database is still open.**
+In **SQL Editor**, run `supabase/migrations/20261130_01_auth_prepare.sql`. It also makes **trips private straight away**. This protects trips saved only on phones: if the old app could download even one online trip, it would replace all the trips on that phone. The old app still saves new trips on the phone, as it does now. **Everything else is still open.**
 
 Create and test an ordinary account with an email that is not used in the app. Use **Authentication > Users > Add user**, and check that the new person appears in the `users` table.
 
@@ -114,7 +119,7 @@ Create and test an ordinary account with an email that is not used in the app. U
 2. In SQL Editor, run `supabase/migrations/20261130_02_auth_lock.sql`. If it says **Stopped**, nothing changed. If it stays locked or shows another error, run `rollback;` before trying again. Fix the cause and repeat these two steps. **Do not edit the file to skip a check.**
 3. Run `supabase/checks/01_before_you_start.sql` again:
    - every table must say `row rules on`
-   - no `users.password` column, and no old "Allow public..." rules
+   - no `users.password` column, no old "Allow public..." rules, and no "Own trips until the lock" rule
    - only stations and prices may have `using true` (for reading)
    - record counts must match, apart from any new activity
 4. Check that a visitor cannot read private data. Use your **publishable** key, never the secret one. Each line must show **False**. If any shows **True**, keep the app closed to drivers and get help right away:
@@ -143,7 +148,7 @@ Create and test an ordinary account with an email that is not used in the app. U
 **Before the lock (step 7 has not succeeded)**
 1. In Vercel, use **Instant Rollback** to go back to the old app. Do not release the new app again until it is fixed.
 2. Tell drivers to wait. Any new-account test data can stay; new passwords do not work in the old app.
-3. You can leave the first database update in place. To undo it, run `supabase/rollback/01_undo_prepare.sql` **after** going back to the old app. It keeps all driver records and copied accounts, but removes the admin list, so do steps 4 and 5 again before another release.
+3. You can leave the first database update in place. To undo it, run `supabase/rollback/01_undo_prepare.sql` **after** going back to the old app. It keeps all driver records and copied accounts, but removes the admin list, so do steps 4 and 5 again before another release. **Trips stay private, and you must never reopen them to the old app:** that could erase trips on phones. Trips added in the new app will not show in the old one, but they are not lost.
 4. Accounts created in the new app have no old password, **so the old app can open them without one**. Remove your test accounts, and fix the new app as soon as possible.
 
 **After the lock (step 7 succeeded)**

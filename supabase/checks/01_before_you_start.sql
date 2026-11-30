@@ -13,7 +13,8 @@ select '1 table or view' as section, relname::text as item,
   case when relkind in ('v', 'm') then 'VIEW: check what it shows' when relrowsecurity then 'row rules on' else 'ROW RULES OFF' end as detail
 from tables
 union all
-select '2 column', table_name || '.' || column_name, data_type
+select '2 column', table_name || '.' || column_name,
+  concat_ws(' | ', data_type, case when is_nullable = 'NO' then 'required' end, 'default ' || column_default)
 from information_schema.columns where table_schema = 'public'
 union all
 select '3 policy', tablename || ': ' || policyname,
@@ -24,7 +25,14 @@ select '4 trigger', t.tgrelid::regclass::text, t.tgname::text
 from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
 where not t.tgisinternal and (n.nspname = 'public' or (n.nspname = 'auth' and c.relname = 'users'))
 union all
-select '5 function', p.proname::text, case when p.prosecdef then 'RUNS WITH OWNER RIGHTS' else 'normal' end
+select '4 event trigger', evtname::text, concat_ws(' | ', evtevent, evtfoid::regproc::text, 'enabled ' || evtenabled::text)
+from pg_event_trigger
+union all
+select '4 table rule', conrelid::regclass::text || ': ' || conname, pg_get_constraintdef(oid)
+from pg_constraint where connamespace = 'public'::regnamespace and contype <> 'n' -- 'required' is shown above
+union all
+select '5 function', p.proname::text,
+  case when p.prosecdef then 'RUNS WITH OWNER RIGHTS: ' || pg_get_functiondef(p.oid) else 'normal' end
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')

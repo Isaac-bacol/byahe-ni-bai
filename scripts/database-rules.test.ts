@@ -132,9 +132,31 @@ test('the first update is repeatable and keeps the old app working', async () =>
   await as(db, null, `insert into public.users (id, name, email, password, user_type)
     values ('${NEW}', 'Late', 'late@example.test', 'x', 'motorist')`);
   await as(db, null, `update public.vehicles set version = 'V2' where id = '${CAR_A}'`);
-  await as(db, null, "update public.trips set vehicle_name = 'Test A'");
   assert.equal(await one(db, "select count(*)::int from public.users where email = 'late@example.test'"), 1);
   await assert.rejects(as(db, null, 'select * from public.admin_members'), DENIED);
+});
+
+// The old app replaces all trips on a phone as soon as it can download one, and phones may hold the only copy.
+test('from the first update on, even after undo, the old app cannot download or save trips', async () => {
+  const db = await readyToLock();
+  const oldAppIsShutOut = async () => {
+    await assert.rejects(as(db, null, 'select * from public.trips'), DENIED);
+    await assert.rejects(as(db, null, newRow.trips(A)), DENIED);
+  };
+  await oldAppIsShutOut();
+  assert.equal((await as(db, A, newRow.trips(A))).changed, 1, 'the new app can already save its own trips');
+  assert.deepEqual((await as(db, B, 'select user_id from public.trips')).rows, [{ user_id: B }]);
+  await undoPrepare(db);
+  await oldAppIsShutOut();
+  assert.equal(await one(db, 'select count(*)::int from public.trips'), 3);
+});
+
+test('running the first update again after the lock does not weaken any rule', async () => {
+  const db = await lockedDb();
+  const rules = () => db.query("select * from pg_policies where schemaname = 'public' order by tablename, policyname");
+  const before = (await rules()).rows;
+  await prepare(db);
+  assert.deepEqual((await rules()).rows, before);
 });
 
 test('the lock stops, changing nothing, unless a confirmed admin is on the protected list', async () => {
@@ -150,7 +172,7 @@ test('the lock stops, changing nothing, unless a confirmed admin is on the prote
 
   assert.equal(await hasPassword(db), 1);
   assert.equal(await one(db, `select password from public.users where id = '${A}'`), 'old-a');
-  assert.equal(await one(db, "select count(*)::int from pg_policies where policyname like 'Old open %'"), TABLES.length);
+  assert.equal(await one(db, "select count(*)::int from pg_policies where policyname like 'Old open %'"), TABLES.length - 1); // Update 1 already closed trips.
 });
 
 test('the lock stops when an account was not copied', async () => {
@@ -370,10 +392,17 @@ test('undo refuses to run after the lock', async () => {
 
 test('the pre-move check runs without changing anything or returning personal details', async () => {
   const db = await legacyDb();
-  await db.exec('begin read only');
+  await db.exec(`
+    create function public.owner_function() returns event_trigger language plpgsql security definer as $$ begin end $$;
+    create event trigger test_event_trigger on ddl_command_end execute function public.owner_function();
+    begin read only;
+  `);
   const results = await db.exec(await file('checks/01_before_you_start.sql'));
   await db.exec('rollback');
   const output = JSON.stringify(results.map(r => r.rows));
   assert.ok(output.includes('Old open users'), 'lists the live policies');
+  for (const detail of ['CREATE OR REPLACE FUNCTION public.owner_function', 'test_event_trigger', 'FOREIGN KEY', 'required']) {
+    assert.ok(output.includes(detail), detail);
+  }
   assert.doesNotMatch(output, /example\.test|Driver A|old-a|admin@gmail\.com/);
 });

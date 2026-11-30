@@ -1,5 +1,6 @@
 -- Undoes update 1. ONLY for use BEFORE the lock (update 2), after putting the old app back.
 -- Keeps every driver record, the added columns and any copied sign-in accounts.
+-- Trips stay closed to the old app on purpose: opening them could erase trips saved only on phones.
 -- There is deliberately no file that undoes the lock: that would expose everyone's data again.
 begin;
 
