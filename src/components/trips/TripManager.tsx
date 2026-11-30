@@ -1,5 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronDown, Plus, Route, Search, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  Plus,
+  Route,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { PageHeader } from '../common/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import type { Trip } from '../../types';
@@ -64,20 +71,11 @@ export const TripManager: React.FC<Props> = ({ onOpenAddTrip, onBack }) => {
 
   return (
     <div className="space-y-4 pb-24 lg:pb-6 text-ink dark:text-[#e6e9ec]">
-      <header className="flex items-center gap-2">
-        {onBack && (
-          <button onClick={onBack} aria-label="Back" className="p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer">
-            <ArrowLeft className="size-5" />
-          </button>
-        )}
-        <h1 className="text-2xl font-bold tracking-tight flex-1">Trips</h1>
-        <button
-          onClick={onOpenAddTrip}
-          className="h-10 px-4 rounded-xl bg-sign hover:bg-sign-dark text-white text-sm font-bold flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sign"
-        >
+      <PageHeader title="Trips" subtitle="Plan a route and keep your trip history" onBack={onBack}>
+        <button type="button" onClick={onOpenAddTrip} className="btn btn-primary">
           <Plus className="size-4" strokeWidth={2.5} /> Plan a trip
         </button>
-      </header>
+      </PageHeader>
 
       {userTrips.length === 0 ? (
         <div className={`${panel} rounded-2xl px-6 py-12 text-center`}>

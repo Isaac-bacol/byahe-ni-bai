@@ -1,21 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import {
-  BarChart3,
-  Calendar,
   Download,
   Printer,
-  TrendingUp,
   Fuel,
-  Navigation,
-  Wallet,
-  CheckCircle2,
-  DollarSign,
-  ArrowLeft,
   FileSpreadsheet,
   FileText,
-  X
+  X,
 } from 'lucide-react';
-import { Flaticon } from '../common/Flaticon';
+import { PageHeader } from '../common/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { buildBrandedReportXlsx } from '../../lib/xlsxExport';
@@ -28,8 +20,6 @@ interface Props {
 export const ReportsView: React.FC<Props> = ({ onBack }) => {
   const { userType, currentUser } = useAuth();
   const { userTrips, userFuelPurchases, financialSummary } = useData();
-
-  if (!currentUser) return null;
 
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const [isExportingExcel, setIsExportingExcel] = useState(false);
@@ -88,6 +78,8 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
       purchases: periodPurchases
     };
   }, [period, userTrips, userFuelPurchases]);
+
+  if (!currentUser) return null;
 
   const formatPHP = (val: number) => {
     return new Intl.NumberFormat('en-PH', {
@@ -241,149 +233,92 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
 
   return (
     <div className="space-y-4 pb-20 lg:pb-6 print:p-0">
-      {/* Top Header */}
-      <div className="glass-panel p-4 sm:p-5 rounded-3xl flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 print:hidden">
-        <div className="flex items-center space-x-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="p-2 -ml-2 rounded-full hover:bg-white/20 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer shrink-0"
-              title="Go Back"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-          )}
-          <div>
-            <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-slate-100 flex items-center space-x-2">
-              <Flaticon name="reports" className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>Reports & Analytics (Taho ug Estadistika)</span>
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Aggregated transportation distance, fuel usage, and net revenue summaries
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 self-start lg:self-auto shrink-0 flex-wrap">
-          <button
-            onClick={handleExportPdf}
-            disabled={isExportingPdf}
-            title="Download PDF document (.pdf) with embedded logo & tables"
-            className="px-3.5 py-2 rounded-xl active:scale-95 text-white text-xs font-bold transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer shrink-0 disabled:opacity-60 bg-sign hover:bg-sign-dark"
-          >
-            <FileText className="w-4 h-4" />
-            <span>{isExportingPdf ? 'Exporting PDF...' : 'Export PDF'}</span>
-          </button>
-          <button
-            onClick={handleExportExcelWithLogo}
-            disabled={isExportingExcel}
-            title="Download Excel (.xlsx) with embedded Byahe ni Bai logo"
-            className="px-3.5 py-2 rounded-xl text-white text-xs font-bold transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer shrink-0 disabled:opacity-60 bg-sign hover:bg-sign-dark"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>{isExportingExcel ? 'Exporting...' : 'Export Excel (Logo)'}</span>
-          </button>
-          <button
-            onClick={handleExportCSV}
-            title="Download plain CSV spreadsheet"
-            className="px-3.5 py-2 rounded-xl glass-btn text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center space-x-1.5 cursor-pointer shrink-0"
-          >
-            <Download className="w-4 h-4" />
-            <span>Export CSV</span>
-          </button>
-          <button
-            onClick={() => setIsPrintModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl text-white text-xs font-bold transition-all shadow-md flex items-center space-x-1.5 cursor-pointer shrink-0 active:scale-95 bg-sign hover:bg-sign-dark"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Print Report</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader title="Reports" subtitle="Your trips, fuel and money in one place" onBack={onBack}>
+        <button type="button" onClick={handleExportPdf} disabled={isExportingPdf} className="btn btn-primary">
+          <FileText className="size-4" /> {isExportingPdf ? 'Saving PDF' : 'Save PDF'}
+        </button>
+        <button type="button" onClick={handleExportExcelWithLogo} disabled={isExportingExcel} className="btn btn-secondary">
+          <FileSpreadsheet className="size-4" /> {isExportingExcel ? 'Saving' : 'Excel'}
+        </button>
+        <button type="button" onClick={handleExportCSV} className="btn btn-secondary">
+          <Download className="size-4" /> CSV
+        </button>
+        <button type="button" onClick={() => setIsPrintModalOpen(true)} className="btn btn-secondary">
+          <Printer className="size-4" /> Print
+        </button>
+      </PageHeader>
 
       {/* Period Tabs: Daily | Weekly | Monthly */}
-      <div className="grid grid-cols-3 p-1.5 glass-panel-subtle rounded-2xl print:hidden">
+      <div className="segmented print:hidden">
         <button
           onClick={() => setPeriod('daily')}
-          className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-            period === 'daily'
-              ? 'glass-btn bg-white/80 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          aria-pressed={period === 'daily'}
         >
-          Daily <span className="hidden sm:inline">(Karon)</span>
+          Daily
         </button>
 
         <button
           onClick={() => setPeriod('weekly')}
-          className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-            period === 'weekly'
-              ? 'glass-btn bg-white/80 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          aria-pressed={period === 'weekly'}
         >
-          Weekly <span className="hidden sm:inline">(Semana)</span>
+          Weekly
         </button>
 
         <button
           onClick={() => setPeriod('monthly')}
-          className={`py-2 text-xs font-bold rounded-xl transition-all cursor-pointer ${
-            period === 'monthly'
-              ? 'glass-btn bg-white/80 dark:bg-slate-800/90 text-slate-900 dark:text-slate-100 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          aria-pressed={period === 'monthly'}
         >
-          Monthly (Kada Bulan)
+          Monthly
         </button>
       </div>
 
       {/* Printable Report Document Card */}
-      <div className="glass-panel rounded-3xl p-6 space-y-6 print:border-none print:shadow-none">
+      <div className="glass-panel rounded-2xl p-6 space-y-6 print:border-none print:shadow-none">
         {/* Printable Official Header */}
         <div className="flex flex-wrap justify-between items-start gap-3 border-b border-slate-200/60 dark:border-slate-800/60 pb-4">
           <div className="flex items-center space-x-3">
-            <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-900 border border-white/30 dark:border-white/10 shadow-sm shrink-0">
+            <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-900 border border-white/30 dark:border-white/10 shrink-0">
               <img src="/logo.png?v=3" alt="Byahe ni Bai Logo" className="w-full h-full object-cover" />
             </div>
             <div>
-              <span className="text-xs font-black text-blue-600 dark:text-blue-400">
-                BYAHE NI BAI • BOHOL TRANSPORT TRACKER (v2.5.0)
+              <span className="text-sm text-muted">
+                Byahe ni Bai, version 2.5.0
               </span>
-              <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 uppercase">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                 {periodLabel}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Account: {currentUser.name} ({currentUser.user_type.replace('_', ' ').toUpperCase()}) • {currentUser.municipality}, Bohol
+              <p className="text-xs text-muted mt-0.5">
+                {currentUser.name}, {currentUser.user_type.replace('_', '-')}, {currentUser.municipality}, Bohol
               </p>
             </div>
           </div>
-          <div className="text-right text-xs font-mono text-slate-400 dark:text-slate-500">
+          <div className="text-right text-xs text-muted ">
             <span>Generated: {new Date().toLocaleDateString('en-PH')}</span>
           </div>
         </div>
 
         {/* Key Summary Cards matching prompt format */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-4 rounded-2xl glass-panel-subtle border-blue-400/30 text-center">
-            <span className="text-xs text-blue-600 dark:text-blue-400 uppercase font-bold block">Trips Completed</span>
-            <span className="text-2xl font-black text-blue-950 dark:text-blue-100 mt-1 block">{filteredData.tripCount}</span>
+          <div className="p-4 rounded-xl glass-panel-subtle text-center">
+            <span className="text-sm text-muted block">Trips Completed</span>
+            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">{filteredData.tripCount}</span>
           </div>
 
-          <div className="p-4 rounded-2xl glass-panel-subtle border-blue-400/30 text-center">
-            <span className="text-xs text-blue-600 dark:text-blue-400 uppercase font-bold block">Total Distance</span>
-            <span className="text-2xl font-black text-blue-950 dark:text-blue-100 mt-1 block">{filteredData.distanceKm} km</span>
+          <div className="p-4 rounded-xl glass-panel-subtle text-center">
+            <span className="text-sm text-muted block">Total Distance</span>
+            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">{filteredData.distanceKm} km</span>
           </div>
 
-          <div className="p-4 rounded-2xl glass-panel-subtle border-amber-400/30 text-center">
-            <span className="text-xs text-amber-600 dark:text-amber-400 uppercase font-bold block">Fuel Spending</span>
-            <span className="text-2xl font-black text-amber-950 dark:text-amber-100 mt-1 block">{formatPHP(filteredData.fuelCost)}</span>
+          <div className="p-4 rounded-xl glass-panel-subtle text-center">
+            <span className="text-sm text-muted block">Fuel Spending</span>
+            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">{formatPHP(filteredData.fuelCost)}</span>
           </div>
 
-          <div className="p-4 rounded-2xl glass-panel-subtle border-emerald-400/30 text-center">
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 uppercase font-bold block">
+          <div className="p-4 rounded-xl glass-panel-subtle text-center">
+            <span className="text-sm text-muted block">
               {userType === 'motorist' ? 'Remaining Allowance' : 'Net Take-Home'}
             </span>
-            <span className="text-2xl font-black text-emerald-800 dark:text-emerald-200 mt-1 block">
+            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">
               {userType === 'motorist'
                 ? formatPHP(financialSummary.allowanceRemaining)
                 : formatPHP(filteredData.netEarnings)}
@@ -393,35 +328,35 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
 
         {/* Role-Specific Detail Card */}
         {userType === 'motorist' ? (
-          <div className="p-5 rounded-2xl glass-panel-subtle space-y-2 text-xs">
-            <h4 className="font-bold text-slate-800 dark:text-slate-100 mb-2">Motorist Allowance Summary</h4>
+          <div className="p-5 rounded-xl glass-panel-subtle space-y-2 text-xs">
+            <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-2">Motorist Allowance Summary</h4>
             <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-slate-600 dark:text-slate-400">Total Allowance Budget</span>
+              <span className="text-muted ">Total Allowance Budget</span>
               <span className="font-bold text-slate-900 dark:text-slate-100">{formatPHP(financialSummary.allowanceBudget)}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-slate-600 dark:text-slate-400">Total Fuel & Commute Spent</span>
-              <span className="font-bold text-rose-600 dark:text-rose-400">{formatPHP(filteredData.fuelCost)}</span>
+              <span className="text-muted ">Total Fuel & Commute Spent</span>
+              <span className="font-bold text-red-600 dark:text-red-400">{formatPHP(filteredData.fuelCost)}</span>
             </div>
-            <div className="flex justify-between py-1 text-emerald-600 dark:text-emerald-400 font-extrabold text-sm pt-1">
+            <div className="flex justify-between py-1 text-emerald-600 dark:text-emerald-400 font-bold text-sm pt-1">
               <span>Remaining Budget Balance</span>
               <span>{formatPHP(financialSummary.allowanceRemaining)}</span>
             </div>
           </div>
         ) : (
-          <div className="p-5 rounded-2xl glass-panel-subtle space-y-2 text-xs">
-            <h4 className="font-bold text-slate-800 dark:text-slate-100 mb-2">
+          <div className="p-5 rounded-xl glass-panel-subtle space-y-2 text-xs">
+            <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-2">
               Driver Revenue & Operating Tally
             </h4>
             <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-slate-600 dark:text-slate-400">Gross Passenger Fares Collected</span>
+              <span className="text-muted ">Gross Passenger Fares Collected</span>
               <span className="font-bold text-slate-900 dark:text-slate-100">{formatPHP(filteredData.fares)}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-slate-600 dark:text-slate-400">Fuel & Operating Deductions</span>
-              <span className="font-bold text-rose-600 dark:text-rose-400">- {formatPHP(filteredData.totalExpenses)}</span>
+              <span className="text-muted ">Fuel & Operating Deductions</span>
+              <span className="font-bold text-red-600 dark:text-red-400">- {formatPHP(filteredData.totalExpenses)}</span>
             </div>
-            <div className="flex justify-between py-1 text-emerald-600 dark:text-emerald-400 font-extrabold text-sm pt-1">
+            <div className="flex justify-between py-1 text-emerald-600 dark:text-emerald-400 font-bold text-sm pt-1">
               <span>Net Driver Earnings</span>
               <span>{formatPHP(filteredData.netEarnings)}</span>
             </div>
@@ -430,19 +365,19 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
 
         {/* Analytics Highlights Section */}
         <div className="space-y-3">
-          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
+          <h4 className="text-base font-semibold text-slate-700 dark:text-slate-300">
             Operational Analytics
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3 rounded-2xl glass-panel-subtle">
-              <span className="text-xs text-slate-500 dark:text-slate-400 block font-semibold">Average Fuel Cost / Trip</span>
+            <div className="p-3 rounded-xl glass-panel-subtle">
+              <span className="text-xs text-muted block font-semibold">Average Fuel Cost / Trip</span>
               <span className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-0.5 block">
                 ₱{filteredData.avgFuelPerTrip} / trip
               </span>
             </div>
 
-            <div className="p-3 rounded-2xl glass-panel-subtle">
-              <span className="text-xs text-slate-500 dark:text-slate-400 block font-semibold">Average Trip Distance</span>
+            <div className="p-3 rounded-xl glass-panel-subtle">
+              <span className="text-xs text-muted block font-semibold">Average Trip Distance</span>
               <span className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-0.5 block">
                 {filteredData.tripCount > 0
                   ? (filteredData.distanceKm / filteredData.tripCount).toFixed(1)
@@ -451,8 +386,8 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
               </span>
             </div>
 
-            <div className="p-3 rounded-2xl glass-panel-subtle">
-              <span className="text-xs text-slate-500 dark:text-slate-400 block font-semibold">Fuel Efficiency Average</span>
+            <div className="p-3 rounded-xl glass-panel-subtle">
+              <span className="text-xs text-muted block font-semibold">Fuel Efficiency Average</span>
               <span className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-0.5 block">
                 ~38.5 km/L
               </span>
@@ -464,11 +399,11 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
       {/* Print & PDF Format Selection Modal */}
       {isPrintModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-150 print:hidden"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 animate-in fade-in duration-150 print:hidden"
           onClick={() => setIsPrintModalOpen(false)}
         >
           <div
-            className="glass-modal w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4"
+            className="glass-modal w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-200/50 dark:border-slate-800/60 pb-3">
@@ -477,23 +412,23 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
                   <Printer className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                     Print or Download PDF
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  <p className="text-xs text-muted font-medium">
                     {periodLabel}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsPrintModalOpen(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="p-1.5 rounded-full text-muted hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-muted dark:text-slate-300">
               Select your preferred output format for this Bohol transport summary report:
             </p>
 
@@ -509,14 +444,14 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
                 className="w-full p-3.5 rounded-2xl glass-panel-interactive border border-emerald-500/30 hover:border-emerald-500 flex items-center justify-between group cursor-pointer transition-all text-left"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 transition-transform">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-xs font-black text-slate-900 dark:text-white block">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white block">
                       Download PDF File (.pdf)
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-muted ">
                       High-resolution document with official logo, KPI metrics & trip logs
                     </span>
                   </div>
@@ -536,19 +471,19 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
                 className="w-full p-3.5 rounded-2xl glass-panel-interactive border border-slate-200/80 dark:border-slate-800 hover:border-slate-400 flex items-center justify-between group cursor-pointer transition-all text-left"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-xl bg-slate-900/5 dark:bg-white/5 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-slate-900/5 dark:bg-white/5 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 transition-transform">
                     <Printer className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-xs font-black text-slate-900 dark:text-white block">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white block">
                       Print via Printer (Browser Dialog)
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-muted ">
                       Send to local physical printer (AirPrint / Ctrl+P)
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-400 shrink-0">
+                <span className="text-xs font-bold text-muted shrink-0">
                   Print →
                 </span>
               </button>

@@ -23,14 +23,6 @@ import { DataPrivacyTermsModal } from './components/auth/DataPrivacyTermsModal';
 import { EditProfileModal } from './components/auth/EditProfileModal';
 import { TutorialModal } from './components/common/TutorialModal';
 
-export const AmbientGlassBackground: React.FC = () => (
-  <div className="glass-ambient-container pointer-events-none select-none print:hidden" aria-hidden="true">
-    <div className="glass-orb-1" />
-    <div className="glass-orb-2" />
-    <div className="glass-orb-3" />
-  </div>
-);
-
 const AppContent: React.FC = () => {
   const { currentUser, isAuthenticated, logout, acceptTermsAndPrivacy } = useAuth();
   const [activeTab, setActiveTab] = useState<string>('dashboard');
@@ -72,8 +64,7 @@ const AppContent: React.FC = () => {
   // 2. Authenticated as Admin: Full Admin Console View
   if (currentUser.role === 'admin' && activeTab === 'dashboard') {
     return (
-      <div className="admin-app-root min-h-screen flex flex-col bg-slate-50/80 dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 selection:bg-blue-500 selection:text-white transition-colors relative">
-        <AmbientGlassBackground />
+      <div className="admin-app-root min-h-screen flex flex-col bg-[#f3f4f5] dark:bg-[#111418] text-slate-900 dark:text-slate-100 selection:bg-blue-500 selection:text-white transition-colors relative">
         <div className="relative z-10 flex flex-col min-h-screen">
           <AdminNavbar
             onOpenSupabaseConfig={() => setIsSupabaseConfigOpen(true)}
@@ -88,7 +79,7 @@ const AppContent: React.FC = () => {
             <AdminDashboard onNavigate={setActiveTab} />
           </main>
 
-          <footer className="py-6 text-center text-xs text-slate-500 border-t border-slate-200/80 dark:border-slate-800/80 print:hidden">
+          <footer className="py-6 text-center text-xs text-muted border-t border-slate-200/80 dark:border-slate-800/80 print:hidden">
             <span>Byahe ni Bai Administrator Console • Provincial Transport Benchmark Calibration</span>
           </footer>
         </div>

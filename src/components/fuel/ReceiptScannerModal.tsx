@@ -280,9 +280,9 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 overflow-y-auto animate-in fade-in duration-200">
       <div
-        className="glass-modal w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
+        className="glass-modal w-full max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile top handle */}
@@ -293,19 +293,19 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
         {/* Modal Header */}
         <div className="px-6 py-4 flex items-center justify-between border-b border-slate-200/50 dark:border-slate-800/60 shrink-0">
           <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl text-white flex items-center justify-center shadow-md shadow-emerald-600/20 bg-sign hover:bg-sign-dark">
+            <div className="w-9 h-9 rounded-xl text-white flex items-center justify-center bg-sign">
               <Camera className="w-4.5 h-4.5" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h3 className="text-base font-black tracking-tight text-slate-900 dark:text-white">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                   Petron & Fuel Receipt Scanner
                 </h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold border border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-500/30">
                   Receipt OCR
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted ">
                 Snap or upload your printed gas receipt to auto-log liters and cost
               </p>
             </div>
@@ -313,7 +313,7 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-white/15 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-full text-muted hover:text-slate-600 dark:hover:text-slate-200 hover:bg-white/15 dark:hover:bg-white/10 transition-colors cursor-pointer"
             title="Close"
           >
             <X className="w-5 h-5" />
@@ -342,7 +342,7 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
           {/* Live Camera Viewfinder */}
           {isCameraActive && !isProcessing && !parsedData && (
             <div className="space-y-3">
-              <div className="relative rounded-2xl overflow-hidden bg-black aspect-3/4 sm:aspect-4/3 max-h-[55vh] flex items-center justify-center border border-slate-700 shadow-inner">
+              <div className="relative rounded-2xl overflow-hidden bg-black aspect-3/4 sm:aspect-4/3 max-h-[55vh] flex items-center justify-center border border-slate-700 ">
                 <video
                   ref={videoRef}
                   autoPlay
@@ -353,10 +353,10 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
 
                 {/* Receipt alignment guide overlay */}
                 <div className="absolute inset-5 border-2 border-dashed border-emerald-400/80 rounded-2xl pointer-events-none flex flex-col justify-between p-3">
-                  <div className="text-xs font-bold text-white bg-black/60 px-2 py-0.5 rounded-md backdrop-blur-xs self-start">
+                  <div className="text-xs font-bold text-white bg-black/60 px-2 py-0.5 rounded-md self-start">
                     Align receipt inside frame
                   </div>
-                  <div className="w-full text-center text-xs text-white/90 bg-black/60 py-0.5 rounded-md backdrop-blur-xs">
+                  <div className="w-full text-center text-xs text-white/90 bg-black/60 py-0.5 rounded-md ">
                     Hold steady in good light
                   </div>
                 </div>
@@ -367,7 +367,7 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
                 <button
                   type="button"
                   onClick={stopCamera}
-                  className="px-3.5 py-2.5 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
@@ -375,7 +375,7 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
                 <button
                   type="button"
                   onClick={handleSnapPhoto}
-                  className="flex-1 py-2.5 px-4 rounded-xl active:scale-95 text-white text-xs font-black shadow-md shadow-emerald-900/30 flex items-center justify-center space-x-2 cursor-pointer transition-all bg-sign hover:bg-sign-dark"
+                  className="btn btn-primary flex-1"
                 >
                   <Camera className="w-4 h-4" />
                   <span>Snap Receipt Photo</span>
@@ -402,11 +402,11 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
                   onClick={() => startCamera('environment')}
                   className="p-4 rounded-2xl glass-panel-interactive border-2 border-dashed border-emerald-500/40 hover:border-emerald-500 flex flex-col items-center justify-center text-center group cursor-pointer transition-all"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2 transition-transform">
                     <Camera className="w-6 h-6" />
                   </div>
-                  <span className="text-xs font-black text-slate-900 dark:text-white">Take Photo</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Take Photo</span>
+                  <span className="text-xs text-muted mt-0.5">
                     Snap receipt with your camera
                   </span>
                 </button>
@@ -416,11 +416,11 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
                   onClick={() => fileInputRef.current?.click()}
                   className="p-4 rounded-2xl glass-panel-interactive border-2 border-dashed border-blue-500/40 hover:border-blue-500 flex flex-col items-center justify-center text-center group cursor-pointer transition-all"
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-2 transition-transform">
                     <Upload className="w-6 h-6" />
                   </div>
-                  <span className="text-xs font-black text-slate-900 dark:text-white">Upload Receipt Image</span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">Upload Receipt Image</span>
+                  <span className="text-xs text-muted mt-0.5">
                     Select PNG, JPG, or screenshot
                   </span>
                 </button>
@@ -428,14 +428,14 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
 
               {/* Demo button for quick review */}
               <div className="flex items-center justify-between p-3 rounded-xl glass-panel-subtle text-xs">
-                <div className="flex items-center space-x-2 text-slate-600 dark:text-slate-300">
+                <div className="flex items-center space-x-2 text-muted dark:text-slate-300">
                   <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
                   <span>No receipt on hand? Test with an authentic sample:</span>
                 </div>
                 <button
                   type="button"
                   onClick={handleUseSampleReceipt}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-500/30 transition-all cursor-pointer whitespace-nowrap active:scale-95"
+                  className="btn btn-secondary whitespace-nowrap"
                 >
                   Load Sample Petron
                 </button>
@@ -449,23 +449,23 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
               <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center animate-pulse">
                 <Loader2 className="w-6 h-6 animate-spin" />
               </div>
-              <h4 className="text-sm font-black text-slate-900 dark:text-white">Scanning Receipt</h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">{scanStatus}</p>
+              <h4 className="text-base font-semibold text-slate-900 dark:text-white">Scanning Receipt</h4>
+              <p className="text-xs text-muted font-medium">{scanStatus}</p>
 
               {/* Progress Bar */}
               <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
                 <div
-                  className="h-2 rounded-full transition-all duration-300 bg-sign hover:bg-sign-dark"
+                  className="h-2 rounded-full transition-all duration-300 bg-sign"
                   style={{ width: `${scanProgress}%` }}
                 />
               </div>
-              <span className="text-xs font-bold text-slate-400">{scanProgress}%</span>
+              <span className="text-xs font-bold text-muted">{scanProgress}%</span>
             </div>
           )}
 
           {/* Error notice */}
           {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-start space-x-2">
+            <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-start space-x-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="font-bold">Scan Incomplete</p>
@@ -488,7 +488,7 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
                 <button
                   type="button"
                   onClick={resetState}
-                  className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-emerald-600 flex items-center space-x-1 cursor-pointer"
+                  className="text-xs font-bold text-muted dark:text-slate-300 hover:text-emerald-600 flex items-center space-x-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Scan Another</span>
@@ -601,20 +601,20 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
               </div>
 
               {/* Total Calculation Display */}
-              <div className="p-3.5 rounded-2xl glass-panel-subtle border border-emerald-500/30 flex items-center justify-between">
+              <div className="p-3.5 rounded-xl glass-panel-subtle border border-emerald-500/30 flex items-center justify-between">
                 <div>
                   <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 block">
                     Formula: Price/L × Liters
                   </span>
-                  <span className="text-xs text-slate-600 dark:text-slate-400">
+                  <span className="text-xs text-muted ">
                     ₱{pricePerLiter.toFixed(2)} × {liters} L
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-bold block uppercase">
+                  <span className="text-xs text-muted font-bold block ">
                     Total Fuel Cost
                   </span>
-                  <span className="text-xl font-black text-emerald-700 dark:text-emerald-300">
+                  <span className="text-xl font-sign font-extrabold text-emerald-700 dark:text-emerald-300">
                     ₱{totalCost.toFixed(2)}
                   </span>
                 </div>
@@ -668,7 +668,7 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
                 <button
                   type="button"
                   onClick={() => setShowRawText(!showRawText)}
-                  className="text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center space-x-1 cursor-pointer"
+                  className="text-xs font-bold text-muted hover:text-slate-700 dark:hover:text-slate-200 flex items-center space-x-1 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>{showRawText ? 'Hide' : 'View'} scanned receipt text</span>
@@ -686,13 +686,13 @@ export const ReceiptScannerModal: React.FC<Props> = ({ isOpen, onClose, onSavePu
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-900/20 cursor-pointer flex items-center space-x-1.5 transition-all bg-sign hover:bg-sign-dark"
+                  className="btn btn-primary"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Save to Fuel Log</span>

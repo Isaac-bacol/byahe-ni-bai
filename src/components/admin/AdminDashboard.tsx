@@ -1,13 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import {
-  ShieldAlert,
   Users,
   Fuel,
   Plus,
-  Trash2,
-  Edit2,
   RefreshCw,
-  CheckCircle2,
   Database,
   MapPin,
   ExternalLink,
@@ -17,12 +13,11 @@ import {
   TrendingUp,
   ArrowUpRight,
   Globe,
-  Activity,
   AlertTriangle,
   X,
   ShieldCheck,
-  Radio
 } from 'lucide-react';
+import { PageHeader } from '../common/PageHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import type { FuelType } from '../../types';
@@ -42,6 +37,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
     addOrUpdateFuelPrice,
     resetDataToDemo,
     supabaseConnected,
+    fuelStations,
     isSyncing,
     syncWithSupabase,
   } = useData();
@@ -163,118 +159,32 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
   return (
     <div className="space-y-4 pb-20 md:pb-6">
-      {/* 1. Header Hero Crest with Visual Hierarchy */}
-      <div className="rounded-3xl p-6 shadow-2xl border border-blue-500/30 backdrop-blur-xl text-white bg-sign hover:bg-sign-dark">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div className="flex items-center space-x-3.5">
-            <div className="p-3 bg-blue-500/20 rounded-2xl border border-blue-400/40 shadow-inner backdrop-blur-xs">
-              <ShieldAlert className="w-7 h-7 text-blue-300" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                  Byahe ni Bai Admin Console
-                </h1>
-                <span className="bg-blue-500/25 text-blue-300 text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full border border-blue-400/30 backdrop-blur-xs">
-                  Website Control
-                </span>
-              </div>
-              <p className="text-xs text-blue-200/90 mt-1 max-w-xl leading-relaxed">
-                Centralized website governance for Bohol drivers, FuelWatch PH pump rates, provincial benchmarks, and database health.
-              </p>
-            </div>
-          </div>
+      <PageHeader title="Admin console" subtitle="Accounts, fuel prices and system status">
+        <button type="button" onClick={syncWithSupabase} disabled={isSyncing} className="btn btn-secondary">
+          <RefreshCw className={`size-4 ${isSyncing ? 'animate-spin' : ''}`} /> {isSyncing ? 'Syncing' : 'Sync data'}
+        </button>
+      </PageHeader>
 
-          <div className="flex items-center space-x-2 shrink-0">
-            <button
-              onClick={syncWithSupabase}
-              disabled={isSyncing}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-bold text-white transition-all flex items-center space-x-2 cursor-pointer disabled:opacity-50 border border-white/15 backdrop-blur-xs shadow-xs"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>{isSyncing ? 'Syncing...' : 'Sync Supabase'}</span>
-            </button>
+      <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          ['Accounts', String(allUsers.length), `${motoristCount} motorists, ${habalCount + tricycleCount} drivers`],
+          ['Trips recorded', String(trips.length), 'All users'],
+          ['Gasoline', `₱${(fuelPrices.find(p => p.fuel_type === 'Gasoline')?.price_per_liter ?? 63.85).toFixed(2)}`, 'Bohol estimate per liter'],
+          ['Database', supabaseConnected ? 'Connected' : isSyncing ? 'Checking' : 'Offline', supabaseConnected ? 'Supabase' : 'Saving on this device only'],
+        ].map(([label, value, note]) => (
+          <div key={label} className="glass-panel rounded-2xl p-4">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="mt-1 font-sign text-2xl font-extrabold text-ink dark:text-white">{value}</dd>
+            <dd className="text-sm text-muted">{note}</dd>
           </div>
-        </div>
-
-        {/* Global Key Stats Cards Grid - Clear Hierarchical Metric Hierarchy */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {/* Stat 1: Registered Users */}
-          <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs uppercase font-bold text-blue-300 tracking-wider">
-                Driver Accounts
-              </span>
-              <Users className="w-4 h-4 text-blue-300/80" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-white">
-              {allUsers.length}
-            </div>
-            <span className="text-xs text-blue-200/70 mt-1">
-              {motoristCount} Motorists • {habalCount + tricycleCount} Commercial
-            </span>
-          </div>
-
-          {/* Stat 2: FuelWatch Live Stream */}
-          <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs uppercase font-bold text-blue-300 tracking-wider">
-                FuelWatch PH
-              </span>
-              <Globe className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-emerald-400 flex items-center space-x-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Live Bohol</span>
-            </div>
-            <span className="text-xs text-blue-200/70 mt-1">
-              Crowdsourced Pump Feed
-            </span>
-          </div>
-
-          {/* Stat 3: Total Island Trips */}
-          <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs uppercase font-bold text-blue-300 tracking-wider">
-                Trips Recorded
-              </span>
-              <Activity className="w-4 h-4 text-blue-300/80" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-white">
-              {trips.length}
-            </div>
-            <span className="text-xs text-blue-200/70 mt-1">
-              Across 48 Municipalities
-            </span>
-          </div>
-
-          {/* Stat 4: Gasoline Benchmark */}
-          <div className="p-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs uppercase font-bold text-blue-300 tracking-wider">
-                Gas Benchmark
-              </span>
-              <Fuel className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-400">
-              ₱{fuelPrices.find(p => p.fuel_type === 'Gasoline')?.price_per_liter.toFixed(2) || '63.85'}
-            </div>
-            <span className="text-xs text-blue-200/70 mt-1">
-              Ref: www.fuelprice.ph
-            </span>
-          </div>
-        </div>
-      </div>
+        ))}
+      </dl>
 
       {/* 2. Structured Admin Tab Navigation */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-2xl glass-panel-subtle text-xs font-bold shadow-xs">
+      <div className="segmented grid-flow-row grid-cols-2 sm:grid-cols-4">
         <button
           onClick={() => setActiveAdminTab('users')}
-          className={`py-2.5 px-3 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-2 ${
-            activeAdminTab === 'users'
-              ? 'bg-white dark:bg-blue-500/20 text-blue-950 dark:text-blue-200 shadow-sm border border-blue-500/30 dark:border-blue-400/40 font-black'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/40 dark:hover:bg-white/5'
-          }`}
+          aria-pressed={activeAdminTab === 'users'}
         >
           <Users className="w-4 h-4" />
           <span>Users ({allUsers.length})</span>
@@ -282,11 +192,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
         <button
           onClick={() => setActiveAdminTab('fuelwatch')}
-          className={`py-2.5 px-3 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-2 ${
-            activeAdminTab === 'fuelwatch'
-              ? 'bg-white dark:bg-blue-500/20 text-blue-950 dark:text-blue-200 shadow-sm border border-blue-500/30 dark:border-blue-400/40 font-black'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/40 dark:hover:bg-white/5'
-          }`}
+          aria-pressed={activeAdminTab === 'fuelwatch'}
         >
           <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>FuelWatch PH Live</span>
@@ -294,11 +200,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
         <button
           onClick={() => setActiveAdminTab('prices')}
-          className={`py-2.5 px-3 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-2 ${
-            activeAdminTab === 'prices'
-              ? 'bg-white dark:bg-blue-500/20 text-blue-950 dark:text-blue-200 shadow-sm border border-blue-500/30 dark:border-blue-400/40 font-black'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/40 dark:hover:bg-white/5'
-          }`}
+          aria-pressed={activeAdminTab === 'prices'}
         >
           <Fuel className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           <span>Price Benchmarks</span>
@@ -306,11 +208,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
         <button
           onClick={() => setActiveAdminTab('system')}
-          className={`py-2.5 px-3 rounded-xl transition-all cursor-pointer flex items-center justify-center space-x-2 ${
-            activeAdminTab === 'system'
-              ? 'bg-white dark:bg-blue-500/20 text-blue-950 dark:text-blue-200 shadow-sm border border-blue-500/30 dark:border-blue-400/40 font-black'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/40 dark:hover:bg-white/5'
-          }`}
+          aria-pressed={activeAdminTab === 'system'}
         >
           <Database className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           <span>System Health</span>
@@ -321,15 +219,15 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
       {/* TAB 1: USERS DIRECTORY (ENHANCED HIERARCHY & SEARCH/FILTER)    */}
       {/* ------------------------------------------------------------- */}
       {activeAdminTab === 'users' && (
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4 shadow-xs">
+        <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4 ">
           {/* Header & Subtitle */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/60 dark:border-slate-800/80">
             <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center space-x-2">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center space-x-2">
                 <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 <span>Registered Bohol Motorists & Drivers</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Central user database with verified driver designations, vehicle roles, and Bohol municipalities
               </p>
             </div>
@@ -344,51 +242,31 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
             <button
               onClick={() => setRoleFilter('all')}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                roleFilter === 'all'
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                  : 'glass-panel-subtle text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              className="chip" aria-pressed={roleFilter === 'all'}
             >
               All ({allUsers.length})
             </button>
             <button
               onClick={() => setRoleFilter('motorist')}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                roleFilter === 'motorist'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'glass-panel-subtle text-slate-600 dark:text-slate-400 hover:text-blue-600'
-              }`}
+              className="chip" aria-pressed={roleFilter === 'motorist'}
             >
               Motorists ({motoristCount})
             </button>
             <button
               onClick={() => setRoleFilter('habal_habal')}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                roleFilter === 'habal_habal'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'glass-panel-subtle text-slate-600 dark:text-slate-400 hover:text-emerald-600'
-              }`}
+              className="chip" aria-pressed={roleFilter === 'habal_habal'}
             >
               Habal-Habal ({habalCount})
             </button>
             <button
               onClick={() => setRoleFilter('tricycle')}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                roleFilter === 'tricycle'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'glass-panel-subtle text-slate-600 dark:text-slate-400 hover:text-amber-600'
-              }`}
+              className="chip" aria-pressed={roleFilter === 'tricycle'}
             >
               Tricycles ({tricycleCount})
             </button>
             <button
               onClick={() => setRoleFilter('admin')}
-              className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
-                roleFilter === 'admin'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'glass-panel-subtle text-slate-600 dark:text-slate-400 hover:text-blue-600'
-              }`}
+              className="chip" aria-pressed={roleFilter === 'admin'}
             >
               Admins ({adminCount})
             </button>
@@ -396,7 +274,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
           {/* Search Input Bar */}
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={userSearchTerm}
@@ -407,7 +285,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
             {userSearchTerm && (
               <button
                 onClick={() => setUserSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -416,17 +294,17 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
           {/* Structured User Cards Grid */}
           {filteredUsers.length === 0 ? (
-            <div className="text-center py-12 rounded-2xl glass-panel-subtle border border-slate-200/50 dark:border-slate-800/60">
-              <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+            <div className="text-center py-12 rounded-xl glass-panel-subtle border border-slate-200/50 dark:border-slate-800/60">
+              <Users className="w-8 h-8 text-muted mx-auto mb-2" />
               <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
                 No users match "{userSearchTerm}"
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Try searching for another name, role, or Bohol town.
               </p>
               <button
                 onClick={() => { setUserSearchTerm(''); setRoleFilter('all'); }}
-                className="mt-3 px-3 py-1.5 rounded-xl glass-btn text-xs font-semibold text-blue-600 dark:text-blue-400 cursor-pointer"
+                className="btn btn-secondary mt-3"
               >
                 Reset Filter
               </button>
@@ -436,7 +314,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               {filteredUsers.map(u => (
                 <div
                   key={u.id}
-                  className="rounded-2xl glass-panel-subtle p-4 border border-slate-200/70 dark:border-slate-800/80 hover:border-blue-500/40 transition-all shadow-xs flex flex-col justify-between space-y-3"
+                  className="rounded-xl glass-panel-subtle p-4 border border-slate-200/70 dark:border-slate-800/80 hover:border-blue-500/40 transition-all flex flex-col justify-between space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center space-x-3 min-w-0">
@@ -444,29 +322,29 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                         <img
                           src={u.avatar_url}
                           alt={u.name}
-                          className="w-11 h-11 rounded-2xl object-cover border border-slate-200/80 dark:border-slate-700/80 shadow-2xs"
+                          className="w-11 h-11 rounded-2xl object-cover border border-slate-200/80 dark:border-slate-700/80 "
                         />
-                        <span className="w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 absolute -bottom-0.5 -right-0.5 shadow-2xs" />
+                        <span className="w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 absolute -bottom-0.5 -right-0.5 " />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center space-x-1.5">
-                          <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                          <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
                             {u.name}
                           </h3>
                           {u.role === 'admin' && (
-                            <span className="text-xs font-extrabold uppercase px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-400/30">
+                            <span className="text-xs font-bold px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-400/30">
                               Admin
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        <p className="text-xs text-muted truncate mt-0.5">
                           {u.email}
                         </p>
                       </div>
                     </div>
 
                     <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-extrabold uppercase shrink-0 ${
+                      className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${
                         u.user_type === 'motorist'
                           ? 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border border-blue-400/30'
                           : u.user_type === 'habal_habal'
@@ -480,7 +358,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                     </span>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-xs text-muted ">
                     <div className="flex items-center space-x-1.5 truncate">
                       <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                       <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">
@@ -513,19 +391,19 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
       {activeAdminTab === 'prices' && (
         <div className="space-y-4">
           {/* FuelWatch PH Official Live Bohol Feed Banner */}
-          <div className="glass-panel p-5 rounded-3xl border border-amber-400/30 backdrop-blur-md flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs">
+          <div className="glass-panel p-5 rounded-2xl border border-amber-400/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center space-x-1.5 text-amber-900 dark:text-amber-300 font-black text-sm">
+                <div className="flex items-center space-x-1.5 text-amber-900 dark:text-amber-300 font-bold text-sm">
                   <Fuel className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Bohol Provincial Fuel Benchmarks</span>
                 </div>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white shadow-xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-pulse" />
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white ">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white mr-1.5 " />
                   FuelWatch PH Bohol Feed
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+              <p className="text-xs text-muted dark:text-slate-300 max-w-2xl leading-relaxed">
                 Official benchmark prices for Bohol's 48 municipalities, referenced from live station rates on <strong>FuelPrice PH (www.fuelprice.ph)</strong>. Calibrating benchmarks here automatically updates trip calculators, TODA boundary accounting, and driver fill-up estimators.
               </p>
             </div>
@@ -534,7 +412,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setActiveAdminTab('fuelwatch')}
-                className="px-3.5 py-2 rounded-xl active:scale-95 text-white font-bold text-xs flex items-center space-x-1.5 transition-all cursor-pointer shadow-xs bg-sign hover:bg-sign-dark"
+                className="btn btn-primary"
               >
                 <span>Live Bohol Monitor</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -543,29 +421,29 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 href="https://www.fuelprice.ph"
                 target="_blank"
                 rel="noreferrer"
-                className="px-3.5 py-2 rounded-xl glass-btn text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center space-x-1 transition-colors"
+                className="btn btn-secondary"
               >
                 <span>www.fuelprice.ph</span>
-                <ExternalLink className="w-3 h-3 text-slate-400" />
+                <ExternalLink className="w-3 h-3 text-muted" />
               </a>
             </div>
           </div>
 
           {/* Toast feedback banner */}
           {calibrateFeedback && (
-            <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center space-x-2 animate-in fade-in duration-200 backdrop-blur-xs">
+            <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center space-x-2 animate-in fade-in duration-200 ">
               <Check className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{calibrateFeedback}</span>
             </div>
           )}
 
           {/* Quick Benchmark Controls Action Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl glass-panel-subtle shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl glass-panel-subtle ">
             <div>
-              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100">
                 1-Click Benchmark Calibration
               </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted ">
                 Synchronize with live crowdsourced Bohol averages or preview Tuesday price adjustments
               </p>
             </div>
@@ -574,7 +452,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={handleAutoCalibrateAllFromFuelWatch}
-                className="px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-900 dark:text-amber-300 text-xs font-bold flex items-center space-x-1.5 hover:bg-amber-500/25 cursor-pointer transition-colors backdrop-blur-xs"
+                className="px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-900 dark:text-amber-300 text-xs font-bold flex items-center space-x-1.5 hover:bg-amber-500/25 cursor-pointer transition-colors "
                 title="Sync benchmarks with FuelWatch PH Bohol crowdsourced averages"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
@@ -584,7 +462,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={handleApplyTuesdayHike}
-                className="px-3 py-1.5 rounded-xl border border-red-500/40 bg-red-500/15 text-red-700 dark:text-red-300 text-xs font-bold flex items-center space-x-1.5 hover:bg-red-500/25 cursor-pointer transition-colors backdrop-blur-xs"
+                className="px-3 py-1.5 rounded-xl border border-red-500/40 bg-red-500/15 text-red-700 dark:text-red-300 text-xs font-bold flex items-center space-x-1.5 hover:bg-red-500/25 cursor-pointer transition-colors "
                 title="Apply upcoming Tuesday projected price hike (+₱1.80 Gas, +₱2.20 Diesel)"
               >
                 <TrendingUp className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
@@ -593,7 +471,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
               <button
                 onClick={() => handleOpenUpdateModal('Gasoline', 63.85)}
-                className="px-3.5 py-1.5 rounded-xl text-white text-xs font-bold flex items-center space-x-1 cursor-pointer transition-colors shadow-xs bg-sign hover:bg-sign-dark"
+                className="btn btn-primary"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Custom Benchmark</span>
@@ -639,24 +517,24 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               return (
                 <div
                   key={item.type}
-                  className={`rounded-3xl glass-panel-subtle p-5 shadow-xs flex flex-col justify-between space-y-3.5 border ${item.accentColor} hover:border-amber-400/50 transition-colors`}
+                  className={`rounded-2xl glass-panel-subtle p-5 flex flex-col justify-between space-y-3.5 border ${item.accentColor} hover:border-amber-400/50 transition-colors`}
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-black text-slate-800 dark:text-slate-100">{item.type}</h4>
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{item.grade}</span>
+                      <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100">{item.type}</h4>
+                      <span className="text-xs text-muted font-medium">{item.grade}</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/30 backdrop-blur-xs">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/30 ">
                       FuelWatch Ref
                     </span>
                   </div>
 
                   <div>
                     <div className="flex items-baseline space-x-1">
-                      <span className="text-3xl font-black text-slate-900 dark:text-white">
+                      <span className="text-3xl font-sign font-extrabold text-slate-900 dark:text-white">
                         ₱{price.toFixed(2)}
                       </span>
-                      <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">/ Liter</span>
+                      <span className="text-xs text-muted font-medium">/ Liter</span>
                     </div>
                     <div className="mt-1 flex items-center space-x-1 text-xs font-semibold text-red-600 dark:text-red-400">
                       <TrendingUp className="w-3 h-3 shrink-0" />
@@ -670,7 +548,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                       <button
                         type="button"
                         onClick={() => handleQuickAdjust(item.type, -0.50)}
-                        className="px-2 py-1 rounded-lg glass-btn text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer hover:border-amber-400"
+                        className="btn btn-secondary"
                         title="Decrease by ₱0.50"
                       >
                         -0.50
@@ -678,7 +556,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                       <button
                         type="button"
                         onClick={() => handleQuickAdjust(item.type, 0.50)}
-                        className="px-2 py-1 rounded-lg glass-btn text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer hover:border-amber-400"
+                        className="btn btn-secondary"
                         title="Increase by ₱0.50"
                       >
                         +0.50
@@ -688,7 +566,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                     <button
                       type="button"
                       onClick={() => handleOpenUpdateModal(item.type, price)}
-                      className="px-3 py-1 rounded-lg text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95 bg-sign hover:bg-sign-dark"
+                      className="btn btn-primary"
                     >
                       Calibrate
                     </button>
@@ -699,18 +577,18 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
           </div>
 
           {/* Official Benchmark Summary Table */}
-          <div className="glass-panel rounded-3xl p-5 space-y-3 shadow-xs">
+          <div className="glass-panel rounded-2xl p-5 space-y-3 ">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center space-x-2">
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center space-x-2">
                   <Fuel className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Official Bohol Fuel Price Benchmarks</span>
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   Synchronized against FuelWatch PH Bohol crowdsourced monitor
                 </p>
               </div>
-              <span className="text-xs font-mono text-slate-400">
+              <span className="text-xs font-mono text-muted">
                 Scope: All 48 Municipalities
               </span>
             </div>
@@ -718,7 +596,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="border-b border-slate-200/50 dark:border-slate-800/60 text-slate-400 font-bold text-xs">
+                  <tr className="border-b border-slate-200/50 dark:border-slate-800/60 text-muted font-bold text-xs">
                     <th className="py-2.5 px-3">Fuel Type</th>
                     <th className="py-2.5 px-3">Provincial Benchmark</th>
                     <th className="py-2.5 px-3">Reference Source</th>
@@ -740,11 +618,11 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                         <td className="py-3 px-3 font-bold text-slate-800 dark:text-slate-100">
                           {f.type}
                         </td>
-                        <td className="py-3 px-3 font-black text-amber-600 dark:text-amber-400 text-sm">
+                        <td className="py-3 px-3 font-bold text-amber-600 dark:text-amber-400 text-sm">
                           ₱{price.toFixed(2)} / L
                         </td>
                         <td className="py-3 px-3">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-400/30 backdrop-blur-xs">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-400/30 ">
                             FuelWatch PH (Bohol Live)
                           </span>
                         </td>
@@ -755,7 +633,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                           <button
                             type="button"
                             onClick={() => handleOpenUpdateModal(f.type, price)}
-                            className="px-2.5 py-1 rounded-lg glass-btn text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer hover:border-amber-400"
+                            className="btn btn-secondary"
                           >
                             Edit
                           </button>
@@ -776,10 +654,10 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
       {activeAdminTab === 'system' && (
         <div className="space-y-4">
           {/* Primary Connection Status Hero Banner */}
-          <div className="glass-panel rounded-3xl p-5 sm:p-6 space-y-4 shadow-xs">
+          <div className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4 ">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/60 dark:border-slate-800/80">
               <div className="flex items-center space-x-3">
-                <div className={`p-3 rounded-2xl border backdrop-blur-xs ${
+                <div className={`p-3 rounded-2xl border ${
                   supabaseConnected
                     ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
                     : 'bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-400'
@@ -787,18 +665,18 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                   <Database className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center space-x-2">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
                     <span>Database Status & Telemetry</span>
-                    <span className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase border ${
+                    <span className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                       supabaseConnected
                         ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-700 dark:text-emerald-300'
                         : 'bg-amber-500/15 border-amber-400/40 text-amber-700 dark:text-amber-300'
                     }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${supabaseConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full ${supabaseConnected ? 'bg-emerald-500 ' : 'bg-amber-500'}`} />
                       <span>{supabaseConnected ? 'Live Postgres' : 'Offline Cache'}</span>
                     </span>
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {supabaseConnected
                       ? 'Connected to Supabase PostgreSQL cloud database. Data syncs across all devices in real-time.'
                       : 'Operating in local browser storage mode. Configure Supabase in settings to enable cloud sync.'}
@@ -809,7 +687,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <button
                 onClick={syncWithSupabase}
                 disabled={isSyncing}
-                className="px-3.5 py-2 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 transition-all flex items-center space-x-2 cursor-pointer self-start sm:self-auto shrink-0"
+                className="btn btn-secondary self-start sm:self-auto shrink-0"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                 <span>Sync Now</span>
@@ -818,44 +696,44 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
             {/* Telemetry Metrics Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-2xl glass-panel-subtle text-center">
-                <span className="text-xs uppercase font-bold text-slate-400 block mb-0.5">Total Users</span>
-                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{allUsers.length}</span>
+              <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
+                <span className="text-xs font-bold text-muted block mb-0.5">Total Users</span>
+                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{allUsers.length}</span>
                 <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">Accounts</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl glass-panel-subtle text-center">
-                <span className="text-xs uppercase font-bold text-slate-400 block mb-0.5">Trips Logged</span>
-                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{trips.length}</span>
+              <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
+                <span className="text-xs font-bold text-muted block mb-0.5">Trips Logged</span>
+                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{trips.length}</span>
                 <span className="text-xs text-emerald-600 dark:text-emerald-400 block mt-0.5">Island-wide</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl glass-panel-subtle text-center">
-                <span className="text-xs uppercase font-bold text-slate-400 block mb-0.5">Fuel Receipts</span>
-                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">{fuelPurchases.length}</span>
+              <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
+                <span className="text-xs font-bold text-muted block mb-0.5">Fuel Receipts</span>
+                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{fuelPurchases.length}</span>
                 <span className="text-xs text-amber-600 dark:text-amber-400 block mt-0.5">Purchases</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl glass-panel-subtle text-center">
-                <span className="text-xs uppercase font-bold text-slate-400 block mb-0.5">Gas Stations</span>
-                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">9 Active</span>
+              <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
+                <span className="text-xs font-bold text-muted block mb-0.5">Gas Stations</span>
+                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{fuelStations.filter(f => f.is_active).length}</span>
                 <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">Bohol Feed</span>
               </div>
             </div>
           </div>
 
           {/* Danger Zone: Maintenance & Reset */}
-          <div className="rounded-3xl p-5 sm:p-6 border border-rose-500/40 bg-rose-500/5 dark:bg-rose-950/20 backdrop-blur-md space-y-3 shadow-xs">
+          <div className="rounded-2xl p-5 sm:p-6 border border-red-500/40 bg-red-500/5 dark:bg-red-950/20 space-y-3 ">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start space-x-3">
-                <div className="p-2.5 rounded-2xl bg-rose-500 text-white shrink-0 mt-0.5 shadow-sm shadow-rose-500/30">
+                <div className="p-2.5 rounded-2xl bg-red-500 text-white shrink-0 mt-0.5 ">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-black text-rose-700 dark:text-rose-400">
+                  <h4 className="text-base font-semibold text-red-700 dark:text-red-400">
                     Danger Zone: Reset Demo Records
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 max-w-xl leading-relaxed">
+                  <p className="text-xs text-muted dark:text-slate-300 mt-0.5 max-w-xl leading-relaxed">
                     Restores all Bohol motorist and driver sample accounts, recent trips, and benchmark fuel prices to their default state. This action cannot be undone.
                   </p>
                 </div>
@@ -867,7 +745,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                     resetDataToDemo();
                   }
                 }}
-                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-bold shadow-sm transition-all cursor-pointer self-start sm:self-center shrink-0"
+                className="btn btn-danger self-start sm:self-center shrink-0"
               >
                 Reset Demo Data
               </button>
@@ -878,24 +756,24 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
       {/* Update Price Modal */}
       {isPriceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="glass-modal w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 animate-in fade-in duration-200">
+          <div className="glass-modal w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-2xl p-6 space-y-4">
             <div>
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
                   Calibrate Fuel Price Benchmark
                 </h3>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/30 backdrop-blur-xs">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-400/30 ">
                   Ref: FuelWatch PH
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Sets the official reference benchmark for all 48 Bohol municipalities
               </p>
             </div>
 
             {/* FuelWatch PH Quick-Fill Helper Box */}
-            <div className="p-3.5 rounded-2xl glass-panel-subtle space-y-2 text-xs">
+            <div className="p-3.5 rounded-xl glass-panel-subtle space-y-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-amber-900 dark:text-amber-300">
                   FuelWatch PH Bohol Averages:
@@ -915,44 +793,28 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => { setPriceFuelType('Gasoline'); setPriceValue(63.85); }}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer text-left ${
-                    priceFuelType === 'Gasoline' && priceValue === 63.85
-                      ? 'bg-amber-600 text-white border-amber-600 font-bold'
-                      : 'glass-panel-subtle text-slate-700 dark:text-slate-200 hover:border-amber-500'
-                  }`}
+                  className="chip" aria-pressed={priceFuelType === 'Gasoline' && priceValue === 63.85}
                 >
                   Gasoline: <strong>₱63.85</strong>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setPriceFuelType('Diesel'); setPriceValue(58.90); }}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer text-left ${
-                    priceFuelType === 'Diesel' && priceValue === 58.90
-                      ? 'bg-amber-600 text-white border-amber-600 font-bold'
-                      : 'glass-panel-subtle text-slate-700 dark:text-slate-200 hover:border-amber-500'
-                  }`}
+                  className="chip" aria-pressed={priceFuelType === 'Diesel' && priceValue === 58.90}
                 >
                   Diesel: <strong>₱58.90</strong>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setPriceFuelType('Premium 95'); setPriceValue(66.50); }}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer text-left ${
-                    priceFuelType === 'Premium 95' && priceValue === 66.50
-                      ? 'bg-amber-600 text-white border-amber-600 font-bold'
-                      : 'glass-panel-subtle text-slate-700 dark:text-slate-200 hover:border-amber-500'
-                  }`}
+                  className="chip" aria-pressed={priceFuelType === 'Premium 95' && priceValue === 66.50}
                 >
                   Prem 95: <strong>₱66.50</strong>
                 </button>
                 <button
                   type="button"
                   onClick={() => { setPriceFuelType('Regular'); setPriceValue(62.40); }}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer text-left ${
-                    priceFuelType === 'Regular' && priceValue === 62.40
-                      ? 'bg-amber-600 text-white border-amber-600 font-bold'
-                      : 'glass-panel-subtle text-slate-700 dark:text-slate-200 hover:border-amber-500'
-                  }`}
+                  className="chip" aria-pressed={priceFuelType === 'Regular' && priceValue === 62.40}
                 >
                   Regular: <strong>₱62.40</strong>
                 </button>
@@ -997,13 +859,13 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 <button
                   type="button"
                   onClick={() => setIsPriceModalOpen(false)}
-                  className="px-3.5 py-2 rounded-xl glass-btn text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-white font-bold cursor-pointer transition-all shadow-xs bg-sign hover:bg-sign-dark"
+                  className="btn btn-primary"
                 >
                   Save Benchmark
                 </button>

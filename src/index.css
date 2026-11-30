@@ -17,6 +17,21 @@
   --color-route: #2563eb;
   --color-pin: #d63a2b;
   --color-muted: #6b7480;
+
+  /* Re-point Tailwind's palettes at the brand colours so every screen matches */
+  --color-slate-50: #f5f6f7; --color-slate-100: #eceef1; --color-slate-200: #e3e6ea; --color-slate-300: #d3d8de;
+  --color-slate-400: #a3abb4; --color-slate-500: #6b7480; --color-slate-600: #515a66; --color-slate-700: #3b4450;
+  --color-slate-800: #2a3038; --color-slate-900: #1b2027; --color-slate-950: #111418;
+  --color-emerald-50: #eef7f3; --color-emerald-100: #d8ede3; --color-emerald-200: #b3dcc9; --color-emerald-300: #7dcbaa;
+  --color-emerald-400: #3fbf8a; --color-emerald-500: #0b8358; --color-emerald-600: #00704a; --color-emerald-700: #005c3d;
+  --color-emerald-800: #004a31; --color-emerald-900: #003a27; --color-emerald-950: #06271c;
+  --color-blue-400: #7aa7ff; --color-blue-500: #3b82f6; --color-blue-600: #2563eb; --color-blue-700: #1d4ed8;
+  --color-red-50: #fdf1ef; --color-red-100: #fbdedb; --color-red-200: #f6bdb7; --color-red-300: #f19a91;
+  --color-red-400: #ff8a7d; --color-red-500: #e0513f; --color-red-600: #d63a2b; --color-red-700: #b02c1f;
+  --color-red-800: #8e241a; --color-red-900: #6f1e16; --color-red-950: #3a120d;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
 }
 
 :root {
@@ -35,6 +50,7 @@
 }
 
 .dark, [data-theme="dark"] {
+  --color-muted: #a3abb4;
   --theme-bg: #111418;
   --theme-bg-ambient: rgba(7, 13, 24, 0.85);
   --theme-text-primary: #f8fafc;
@@ -72,29 +88,44 @@
   }
 
   body {
-    background-color: #f1f5f9;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.08) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.06) 0px, transparent 50%);
-    background-attachment: fixed;
-    color: #0f172a;
+    background-color: var(--theme-bg);
+    color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
   html.dark body,
   html[data-theme="dark"] body {
-    background-color: #070d18;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.15) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.10) 0px, transparent 50%);
-    background-attachment: fixed;
-    color: #f8fafc;
+    color: #e6e9ec;
   }
 }
 
-/* Brand Gradient matching the Byahe ni Bai Logo (Ocean Cyan to Bohol Emerald) */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl text-sm font-semibold text-center cursor-pointer transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900
+      disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary { @apply bg-sign text-white hover:bg-sign-dark; }
+  .btn-secondary { @apply border border-slate-300 bg-white text-ink hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800; }
+  .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+
+  .chip {
+    @apply inline-flex items-center justify-center min-h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium cursor-pointer hover:border-slate-400
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route;
+  }
+  .chip[aria-pressed="true"] { @apply bg-sign border-sign text-white; }
+
+  .segmented { @apply grid grid-flow-col auto-cols-fr gap-1 p-1 rounded-xl bg-[#e7e9ec] dark:bg-[#20262e]; }
+  .segmented > button {
+    @apply flex items-center justify-center gap-2 min-h-11 px-2 py-1.5 rounded-lg text-sm leading-tight text-center text-muted cursor-pointer hover:text-ink dark:hover:text-white
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route;
+  }
+  .segmented > button[aria-pressed="true"],
+  .segmented > button[aria-selected="true"] {
+    @apply bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)] dark:bg-[#2f363f] dark:text-white;
+  }
+}
+
 /* Flat surface system. The old glass class names are kept so every screen
    picks up the same solid theme without rewriting each component. */
 .bg-brand-gradient,
@@ -106,10 +137,6 @@
 }
 .dark .text-brand-gradient {
   color: #3fbf8a;
-}
-
-.glass-ambient-container {
-  display: none;
 }
 
 .glass-panel,
@@ -176,6 +203,9 @@
 }
 
 .glass-input {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  font-size: 1rem; /* below 16px, iPhones zoom in on focus */
   background: #ffffff;
   border: 1px solid #d3d8de;
   color: var(--color-ink);

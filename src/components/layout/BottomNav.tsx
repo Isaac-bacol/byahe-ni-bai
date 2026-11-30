@@ -14,15 +14,15 @@ export const BottomNav: React.FC<Props> = ({ activeTab, onNavigate, onOpenAddTri
   if (!currentUser) return null;
 
   return (
-    <div className="bottom-nav-bar lg:hidden fixed bottom-2.5 left-2.5 right-2.5 z-40 glass-dock rounded-3xl p-1 safe-area-bottom transition-all max-w-md mx-auto print:hidden">
+    <div className="bottom-nav-bar lg:hidden fixed bottom-2.5 left-2.5 right-2.5 z-40 glass-dock rounded-2xl p-1 safe-area-bottom transition-all max-w-md mx-auto print:hidden">
       <div className="grid grid-cols-7 items-center justify-items-center w-full">
         {/* 1. Home */}
         <button
           onClick={() => onNavigate('dashboard')}
           className={`w-full flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all cursor-pointer ${
             activeTab === 'dashboard'
-              ? 'text-emerald-700 dark:text-emerald-300 font-extrabold bg-emerald-500/15 dark:bg-emerald-500/20'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 dark:bg-emerald-500/20'
+              : 'text-muted hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Flaticon name="home" className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -34,8 +34,8 @@ export const BottomNav: React.FC<Props> = ({ activeTab, onNavigate, onOpenAddTri
           onClick={() => onNavigate('trips')}
           className={`w-full flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all cursor-pointer ${
             activeTab === 'trips'
-              ? 'text-emerald-700 dark:text-emerald-300 font-extrabold bg-emerald-500/15 dark:bg-emerald-500/20'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 dark:bg-emerald-500/20'
+              : 'text-muted hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Flaticon name="route" className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -47,8 +47,8 @@ export const BottomNav: React.FC<Props> = ({ activeTab, onNavigate, onOpenAddTri
           onClick={() => onNavigate('vehicles')}
           className={`w-full flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all cursor-pointer ${
             activeTab === 'vehicles'
-              ? 'text-emerald-700 dark:text-emerald-300 font-extrabold bg-emerald-500/15 dark:bg-emerald-500/20'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 dark:bg-emerald-500/20'
+              : 'text-muted hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Flaticon name="motorcycle" className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -59,7 +59,7 @@ export const BottomNav: React.FC<Props> = ({ activeTab, onNavigate, onOpenAddTri
         <div className="w-full flex items-center justify-center">
           <button
             onClick={onOpenAddTrip}
-            className="flex items-center justify-center -mt-6 bg-sign hover:bg-sign-dark active:scale-95 text-white w-12 h-12 rounded-full shadow-md shadow-black/20 transition-all cursor-pointer ring-4 ring-white/80 dark:ring-slate-900/80 backdrop-blur-md"
+            className="flex items-center justify-center -mt-6 bg-sign hover:bg-sign-dark text-white w-12 h-12 rounded-full shadow-md shadow-black/20 transition-all cursor-pointer ring-4 ring-white/80 dark:ring-slate-900/80 "
             title="Log New Trip"
           >
             <Flaticon name="add" className="w-5.5 h-5.5 sm:w-6 sm:h-6" />
@@ -71,8 +71,8 @@ export const BottomNav: React.FC<Props> = ({ activeTab, onNavigate, onOpenAddTri
           onClick={() => onNavigate('fuel')}
           className={`w-full flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all cursor-pointer ${
             activeTab === 'fuel' || activeTab === 'compare'
-              ? 'text-emerald-700 dark:text-emerald-300 font-extrabold bg-emerald-500/15 dark:bg-emerald-500/20'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 dark:bg-emerald-500/20'
+              : 'text-muted hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Flaticon name="fuel" className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -84,8 +84,8 @@ export const BottomNav: React.FC<Props> = ({ activeTab, onNavigate, onOpenAddTri
           onClick={() => onNavigate('finances')}
           className={`w-full flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all cursor-pointer ${
             activeTab === 'finances'
-              ? 'text-emerald-700 dark:text-emerald-300 font-extrabold bg-emerald-500/15 dark:bg-emerald-500/20'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 dark:bg-emerald-500/20'
+              : 'text-muted hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Flaticon name="wallet" className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -97,8 +97,8 @@ export const BottomNav: React.FC<Props> = ({ activeTab, onNavigate, onOpenAddTri
           onClick={() => onNavigate('reports')}
           className={`w-full flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all cursor-pointer ${
             activeTab === 'reports'
-              ? 'text-emerald-700 dark:text-emerald-300 font-extrabold bg-emerald-500/15 dark:bg-emerald-500/20'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              ? 'text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 dark:bg-emerald-500/20'
+              : 'text-muted hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Flaticon name="reports" className="w-4 h-4 sm:w-4.5 sm:h-4.5" />

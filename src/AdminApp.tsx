@@ -7,14 +7,6 @@ import { AdminLoginPage } from './components/auth/AdminLoginPage';
 import { SupabaseConfigModal } from './components/settings/SupabaseConfigModal';
 import { DataPrivacyTermsModal } from './components/auth/DataPrivacyTermsModal';
 
-export const AmbientGlassBackground: React.FC = () => (
-  <div className="glass-ambient-container pointer-events-none select-none" aria-hidden="true">
-    <div className="glass-orb-1" />
-    <div className="glass-orb-2" />
-    <div className="glass-orb-3" />
-  </div>
-);
-
 const AdminAppContent: React.FC = () => {
   const { currentUser, isAuthenticated, isAdmin, logout, acceptTermsAndPrivacy } = useAuth();
   const [isSupabaseConfigOpen, setIsSupabaseConfigOpen] = useState(false);
@@ -22,8 +14,7 @@ const AdminAppContent: React.FC = () => {
   // If not logged in as Admin, show Admin Login Page
   if (!isAuthenticated || !currentUser || !isAdmin) {
     return (
-      <div className="admin-app-root min-h-screen flex flex-col bg-slate-50/80 dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 selection:bg-blue-500 selection:text-white transition-colors relative">
-        <AmbientGlassBackground />
+      <div className="admin-app-root min-h-screen flex flex-col bg-[#f3f4f5] dark:bg-[#111418] text-slate-900 dark:text-slate-100 selection:bg-blue-500 selection:text-white transition-colors relative">
         <div className="relative z-10 flex flex-col min-h-screen">
           <AdminLoginPage />
         </div>
@@ -33,8 +24,7 @@ const AdminAppContent: React.FC = () => {
 
   // Authenticated as Admin: Full Admin Console View
   return (
-    <div className="admin-app-root min-h-screen flex flex-col bg-slate-50/80 dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 selection:bg-blue-500 selection:text-white transition-colors relative">
-      <AmbientGlassBackground />
+    <div className="admin-app-root min-h-screen flex flex-col bg-[#f3f4f5] dark:bg-[#111418] text-slate-900 dark:text-slate-100 selection:bg-blue-500 selection:text-white transition-colors relative">
       <div className="relative z-10 flex flex-col min-h-screen">
         <AdminNavbar onOpenSupabaseConfig={() => setIsSupabaseConfigOpen(true)} />
 
@@ -42,7 +32,7 @@ const AdminAppContent: React.FC = () => {
           <AdminDashboard />
         </main>
 
-        <footer className="py-6 text-center text-xs text-slate-500 border-t border-slate-200/80 dark:border-slate-800/80">
+        <footer className="py-6 text-center text-xs text-muted border-t border-slate-200/80 dark:border-slate-800/80">
           <span>Byahe ni Bai Administrator Console • Confidential Internal Site</span>
         </footer>
       </div>

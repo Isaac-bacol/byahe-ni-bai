@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
 import {
   Shield,
-  Sun,
-  Moon,
   Lock,
   ArrowRight,
   ArrowLeft,
   AlertCircle,
-  Database,
-  Sparkles,
-  CheckCircle2,
 } from 'lucide-react';
 import { useAuth, ADMIN_SECURITY_PASSKEY } from '../../context/AuthContext';
 import { BOHOL_MUNICIPALITIES } from '../../lib/boholData';
@@ -81,19 +76,19 @@ export const AdminLoginPage: React.FC = () => {
   return (
     <div className="admin-login-root min-h-screen bg-transparent text-slate-900 dark:text-slate-100 transition-colors flex flex-col selection:bg-blue-500 selection:text-white">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-50 glass-header border-b border-blue-500/20 dark:border-blue-500/10">
+      <header className="sticky top-0 z-50 glass-header border-b border-slate-200 dark:border-slate-700 dark:border-slate-700">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl overflow-hidden shadow-md shadow-blue-900/30 bg-slate-950 shrink-0 border border-blue-500/30">
+            <div className="w-10 h-10 rounded-2xl overflow-hidden bg-slate-950 shrink-0 border border-slate-200 dark:border-slate-700">
               <img src="/logo.png?v=3" alt="Byahe ni Bai Logo" className="w-full h-full object-cover" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="text-lg font-black tracking-tight text-slate-900 dark:text-white">
+                <span className="text-lg font-bold tracking-tight whitespace-nowrap text-slate-900 dark:text-white">
                   Byahe ni Bai
                 </span>
-                <span className="text-xs uppercase font-extrabold px-2 py-0.5 rounded-full bg-blue-500/15 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-400/30 backdrop-blur-xs">
-                  ADMIN PORTAL
+                <span className="hidden sm:inline text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/15 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-400/30 ">
+                  Admin
                 </span>
               </div>
               <p className="text-xs text-blue-600 dark:text-blue-400 font-medium hidden sm:block">
@@ -108,7 +103,7 @@ export const AdminLoginPage: React.FC = () => {
               onClick={toggleTheme}
               aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="w-[34px] h-[34px] flex items-center justify-center rounded-xl glass-btn text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white cursor-pointer active:scale-90 hover:scale-105 transition-all"
+              className="size-10 flex items-center justify-center rounded-xl glass-btn text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white cursor-pointer transition-all"
             >
               <ThemeToggleIcon isDarkMode={isDarkMode} className="w-4 h-4" />
             </button>
@@ -116,10 +111,10 @@ export const AdminLoginPage: React.FC = () => {
             {/* Link back to User Side */}
             <a
               href="/"
-              className="px-3 py-2 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center space-x-1.5 transition-all cursor-pointer"
+              className="btn btn-secondary px-3 whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Public Site</span>
+              <span className="sr-only sm:not-sr-only">Public site</span>
             </a>
           </div>
         </div>
@@ -132,48 +127,41 @@ export const AdminLoginPage: React.FC = () => {
           <div className="mb-4 flex items-center justify-between">
             <a
               href="/"
-              className="text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center space-x-1 cursor-pointer transition-colors"
+              className="text-xs font-bold text-muted hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center space-x-1 cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Return to Bohol Motorist App</span>
             </a>
-            <span className="text-xs font-mono text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1">
+            <span className="text-xs text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1">
               <Lock className="w-3 h-3" /> Secure Gateway
             </span>
           </div>
 
-          <div className="glass-panel rounded-3xl overflow-hidden shadow-2xl border border-blue-500/30">
+          <div className="glass-panel rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700">
             {/* Header / Crest */}
-            <div className="p-6 sm:p-7 border-b border-blue-500/20">
+            <div className="p-6 sm:p-7 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center space-x-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-600 dark:text-blue-300 flex items-center justify-center font-bold text-xl border border-blue-500/40 shadow-inner">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-blue-500/20 text-blue-600 dark:text-blue-300 flex items-center justify-center font-bold text-xl border border-slate-200 dark:border-slate-700 ">
                   <Shield className="w-6 h-6" />
                 </div>
                 <div>
-                  <h1 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <span>Administrator Console</span>
-                    <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-800 dark:text-blue-300 border border-blue-500/40">
-                      Bohol Hub
-                    </span>
                   </h1>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                  <p className="text-xs text-muted dark:text-slate-300 mt-1">
                     Manage Bohol transport data, fuel prices, driver accounts, and system calibrations
                   </p>
                 </div>
               </div>
 
               {/* Submode Switcher: Admin Sign In vs Register Admin */}
-              <div className="mt-5 inline-flex p-1 rounded-xl glass-panel-subtle border border-blue-500/20 w-full grid grid-cols-2">
+              <div className="segmented mt-5">
                 <button
                   onClick={() => {
                     setAdminMode('signin');
                     setAdminError(null);
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                    adminMode === 'signin'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                  aria-pressed={adminMode === 'signin'}
                 >
                   Admin Sign In
                 </button>
@@ -182,11 +170,7 @@ export const AdminLoginPage: React.FC = () => {
                     setAdminMode('signup');
                     setAdminError(null);
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                    adminMode === 'signup'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                  aria-pressed={adminMode === 'signup'}
                 >
                   Register Admin
                 </button>
@@ -227,10 +211,10 @@ export const AdminLoginPage: React.FC = () => {
                             <Shield className="w-5 h-5" />
                           </div>
                           <div className="overflow-hidden">
-                            <div className="text-xs font-black text-slate-900 dark:text-white">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white">
                               {u.name}
                             </div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400">
+                            <div className="text-xs text-muted ">
                               {u.email} • {u.municipality === 'Tagbilaran City' ? 'System Administrator' : (u.municipality || 'System Administrator')}
                             </div>
                           </div>
@@ -241,7 +225,7 @@ export const AdminLoginPage: React.FC = () => {
 
                   <div className="relative flex py-1 items-center">
                     <div className="grow border-t border-white/20 dark:border-white/10" />
-                    <span className="shrink-0 mx-4 text-xs text-slate-400 font-medium">Or enter administrator email</span>
+                    <span className="shrink-0 mx-4 text-xs text-muted font-medium">Or enter administrator email</span>
                     <div className="grow border-t border-white/20 dark:border-white/10" />
                   </div>
 
@@ -261,7 +245,7 @@ export const AdminLoginPage: React.FC = () => {
                     />
                   </div>
 
-                  <div className="p-3.5 rounded-2xl glass-panel-subtle border border-blue-500/30 text-xs text-blue-900 dark:text-blue-200 flex items-center space-x-2.5">
+                  <div className="p-3.5 rounded-xl glass-panel-subtle border border-slate-200 dark:border-slate-700 text-xs text-blue-900 dark:text-blue-200 flex items-center space-x-2.5">
                     <Lock className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                     <span>
                       Access allows full management of provincial fuel benchmarks, TODA fare metrics, motorist accounts, and database sync.
@@ -270,7 +254,7 @@ export const AdminLoginPage: React.FC = () => {
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-4 rounded-xl active:scale-98 text-white font-bold text-sm shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center space-x-2 cursor-pointer bg-sign hover:bg-sign-dark"
+                    className="btn btn-primary w-full"
                   >
                     <span>Enter Administrator Console</span>
                     <ArrowRight className="w-4 h-4" />
@@ -342,13 +326,13 @@ export const AdminLoginPage: React.FC = () => {
                   </div>
 
                   {/* Security Passkey */}
-                  <div className="p-3.5 rounded-2xl glass-panel-subtle border border-blue-500/30">
+                  <div className="p-3.5 rounded-xl glass-panel-subtle border border-slate-200 dark:border-slate-700">
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="text-xs font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
                         <Lock className="w-3.5 h-3.5 text-blue-600" />
                         <span>Master Security Passkey <span className="text-red-500 font-bold ml-0.5">*</span></span>
                       </label>
-                      <span className="text-xs font-mono font-bold bg-blue-200 dark:bg-blue-900 text-blue-800 dark:text-blue-300 px-2 py-0.5 rounded">
+                      <span className="text-xs font-bold bg-blue-200 dark:bg-blue-900 text-blue-800 dark:text-blue-300 px-2 py-0.5 rounded">
                         Key: {ADMIN_SECURITY_PASSKEY}
                       </span>
                     </div>
@@ -365,7 +349,7 @@ export const AdminLoginPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="p-3 rounded-2xl glass-panel-subtle border border-blue-500/30 flex items-start space-x-2.5 text-xs text-blue-900 dark:text-blue-300">
+                  <div className="p-3 rounded-xl glass-panel-subtle border border-slate-200 dark:border-slate-700 flex items-start space-x-2.5 text-xs text-blue-900 dark:text-blue-300">
                     <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                     <span>
                       As an authorized administrator, you will review and accept the <strong>Data Privacy Act (RA 10173)</strong> & <strong>Terms of Service</strong> compliance upon creation.
@@ -374,7 +358,7 @@ export const AdminLoginPage: React.FC = () => {
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-4 rounded-xl active:scale-98 text-white font-bold text-sm shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center space-x-2 cursor-pointer bg-sign hover:bg-sign-dark"
+                    className="btn btn-primary w-full"
                   >
                     <span>Verify Passkey & Create Admin Account</span>
                     <ArrowRight className="w-4 h-4" />
@@ -387,7 +371,7 @@ export const AdminLoginPage: React.FC = () => {
       </main>
 
       {/* Admin footer */}
-      <footer className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+      <footer className="py-6 text-center text-xs text-muted ">
         <span>Byahe ni Bai Administrator Console • Bohol Transport & Fuel Intelligence</span>
       </footer>
     </div>

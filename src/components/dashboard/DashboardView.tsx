@@ -1,5 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Calculator, ChevronDown, Fuel, Plus, Repeat, Route, X } from 'lucide-react';
+import {
+  Calculator,
+  ChevronDown,
+  Fuel,
+  Plus,
+  Repeat,
+  Route,
+  X,
+} from 'lucide-react';
 import { Flaticon } from '../common/Flaticon';
 import { FuelCareTipsCard } from '../common/FuelCareTipsCard';
 import { useAuth } from '../../context/AuthContext';
@@ -145,16 +153,13 @@ export const DashboardView: React.FC<Props> = ({ onOpenAddTrip, onNavigate }) =>
       </header>
 
       {/* Period */}
-      <div role="tablist" aria-label="Period" className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#e7e9ec] dark:bg-[#20262e]">
+      <div role="tablist" aria-label="Period" className="segmented">
         {PERIODS.map(p => (
           <button
             key={p.id}
             role="tab"
             aria-selected={period === p.id}
             onClick={() => setPeriod(p.id)}
-            className={`h-9 rounded-lg text-sm cursor-pointer ${
-              period === p.id ? 'bg-white dark:bg-[#2f363f] font-semibold shadow-[0_1px_2px_rgba(16,24,40,.12)]' : 'text-muted hover:text-ink dark:hover:text-white'
-            }`}
           >
             {p.label}
           </button>

@@ -163,11 +163,11 @@ export const TutorialModal: React.FC<Props> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/65 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 animate-in fade-in duration-200 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="glass-modal w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
+        className="glass-modal w-full max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile top handle pill */}
@@ -178,17 +178,17 @@ export const TutorialModal: React.FC<Props> = ({
         {/* Header */}
         <div className="px-6 py-3.5 flex items-center justify-between border-b border-slate-200/50 dark:border-slate-800/60 shrink-0">
           <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold border border-emerald-500/30">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-500/30">
               How to Use
             </span>
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-bold text-muted ">
               {step.stepLabel}
             </span>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-white/15 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-full text-muted hover:text-slate-600 dark:hover:text-slate-200 hover:bg-white/15 dark:hover:bg-white/10 transition-colors cursor-pointer"
             title="Close tutorial"
           >
             <X className="w-5 h-5" />
@@ -203,17 +203,17 @@ export const TutorialModal: React.FC<Props> = ({
               {step.icon}
             </div>
             <div>
-              <h2 className="text-lg font-black tracking-tight text-slate-900 dark:text-white leading-snug">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white leading-snug">
                 {step.title}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5 font-medium">
+              <p className="text-xs sm:text-sm text-muted mt-0.5 font-medium">
                 {step.subtitle}
               </p>
             </div>
           </div>
 
           {/* Checklist Points */}
-          <div className="glass-panel-subtle rounded-2xl p-4 space-y-3">
+          <div className="glass-panel-subtle rounded-xl p-4 space-y-3">
             {step.points.map((point, idx) => (
               <div key={idx} className="flex items-start space-x-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -228,7 +228,7 @@ export const TutorialModal: React.FC<Props> = ({
           {step.actionLabel && (
             <button
               onClick={handleAction}
-              className="w-full py-2.5 px-4 rounded-xl bg-slate-900/5 dark:bg-white/5 hover:bg-emerald-500/15 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-500/40 text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center justify-between transition-all cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-slate-900/5 dark:bg-white/5 hover:bg-emerald-500/15 dark:hover:bg-emerald-500/15 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-500/40 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between transition-all cursor-pointer"
             >
               <span>Try it: {step.actionLabel}</span>
               <ArrowRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -257,14 +257,14 @@ export const TutorialModal: React.FC<Props> = ({
           {isFirst ? (
             <button
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-muted hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
               Skip
             </button>
           ) : (
             <button
               onClick={() => setCurrentStep((s) => Math.max(0, s - 1))}
-              className="px-3.5 py-2 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center space-x-1 cursor-pointer"
+              className="btn btn-secondary"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Back</span>
@@ -274,7 +274,7 @@ export const TutorialModal: React.FC<Props> = ({
           {isLast ? (
             <button
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 flex items-center space-x-1.5 transition-all cursor-pointer active:scale-95"
+              className="btn btn-primary"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Got It, Let's Ride</span>
@@ -282,7 +282,7 @@ export const TutorialModal: React.FC<Props> = ({
           ) : (
             <button
               onClick={() => setCurrentStep((s) => Math.min(steps.length - 1, s + 1))}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-md shadow-emerald-600/20 flex items-center space-x-1.5 transition-all cursor-pointer active:scale-95"
+              className="btn btn-primary"
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4" />

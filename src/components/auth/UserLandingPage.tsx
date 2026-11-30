@@ -1,15 +1,11 @@
 import React, { useState, useId, useTransition, useMemo } from 'react';
 import {
   Bike,
-  Sun,
-  Moon,
   Fuel,
   TrendingUp,
   Shield,
   ArrowRight,
-  Gauge,
   MapPin,
-  ChevronRight,
   CheckCircle2,
   Search,
   X,
@@ -21,7 +17,6 @@ import {
   ArrowLeft,
   AlertCircle,
 } from 'lucide-react';
-import { Flaticon } from '../common/Flaticon';
 import { ThemeToggleIcon } from '../common/ThemeToggleIcon';
 import { useAuth } from '../../context/AuthContext';
 import { BOHOL_MUNICIPALITIES } from '../../lib/boholData';
@@ -370,19 +365,19 @@ export const UserLandingPage: React.FC = () => {
       <header className="sticky top-0 z-50 bg-white dark:bg-[#161a20] border-b border-[#e3e6ea] dark:border-[#2a3038]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl overflow-hidden shadow-sm bg-slate-950 shrink-0 border border-slate-200/60 dark:border-white/15">
+            <div className="w-10 h-10 rounded-2xl overflow-hidden bg-slate-950 shrink-0 border border-slate-200/60 dark:border-white/15">
               <img src="/logo.png?v=3" alt="Byahe ni Bai Logo" className="w-full h-full object-cover" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
+                <span className="font-bold text-base tracking-tight whitespace-nowrap text-slate-900 dark:text-white">
                   Byahe ni Bai
                 </span>
-                <span className="text-xs uppercase font-black px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                <span className="hidden sm:inline text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-400/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
                   Bohol
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium hidden sm:block">
+              <p className="text-xs text-muted font-medium hidden sm:block">
                 Provincial Transport & Vehicle Fuel Intelligence
               </p>
             </div>
@@ -394,17 +389,17 @@ export const UserLandingPage: React.FC = () => {
               type="button"
               title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="w-[34px] h-[34px] flex items-center justify-center rounded-xl glass-btn text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer active:scale-90 hover:scale-105"
+              className="size-10 flex items-center justify-center rounded-xl glass-btn text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer "
             >
               <ThemeToggleIcon isDarkMode={isDarkMode} className="w-4 h-4" />
             </button>
 
             <a
               href="#auth-portal"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sign hover:bg-sign-dark text-white font-bold text-xs shadow-md shadow-blue-900/15 hover:shadow-lg transition-all duration-200 active:scale-95 cursor-pointer"
+              className="btn btn-primary whitespace-nowrap"
             >
-              <span>{authMode === 'signup' ? 'Create Account' : 'Sign In'}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>{authMode === 'signup' ? 'Sign Up' : 'Sign In'}</span>
+              <ArrowRight className="hidden sm:block size-4" />
             </a>
           </div>
         </div>
@@ -418,10 +413,10 @@ export const UserLandingPage: React.FC = () => {
           <section className="lg:col-span-5 space-y-6">
 
             <div className="space-y-3">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
                 Subaya Imong Biyahe, Gasolina, ug Kita sa Bohol
               </h1>
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+              <p className="text-sm sm:text-base text-muted dark:text-slate-300 leading-relaxed font-medium">
                 Accurate fuel metrics for <strong>Personal Motorists</strong>, <strong>Habal-Habal</strong> riders, and <strong>Tricycle TODA</strong> operators across all 48 Bohol municipalities.
               </p>
             </div>
@@ -439,7 +434,7 @@ export const UserLandingPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-xs text-muted">Fuel estimate for a 24 km trip</span>
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white capitalize">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white capitalize">
                       {formData.brand} {formData.model}
                     </h3>
                   </div>
@@ -452,25 +447,25 @@ export const UserLandingPage: React.FC = () => {
               {/* Dynamic Metrics */}
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 rounded-xl bg-[#f5f6f7] dark:bg-[#151a20]">
-                  <span className="text-slate-500 dark:text-slate-400 text-xs font-medium flex items-center gap-1">
+                  <span className="text-muted text-xs font-medium flex items-center gap-1">
                     <Fuel className="w-3 h-3 text-amber-500" /> Fuel used
                   </span>
-                  <p className="font-sign text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
-                    ~{previewLitersBurned} <span className="text-xs font-semibold text-slate-400">Liters</span>
+                  <p className="font-sign text-xl font-bold text-slate-900 dark:text-white mt-0.5">
+                    ~{previewLitersBurned} <span className="text-xs font-semibold text-muted">Liters</span>
                   </p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-[#f5f6f7] dark:bg-[#151a20]">
-                  <span className="text-slate-500 dark:text-slate-400 text-xs font-medium flex items-center gap-1">
+                  <span className="text-muted text-xs font-medium flex items-center gap-1">
                     <TrendingUp className="w-3 h-3 text-emerald-500" /> Estimated cost
                   </span>
-                  <p className="font-sign text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                    ₱{previewTripCost} <span className="text-xs font-semibold text-slate-400">PHP</span>
+                  <p className="font-sign text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                    ₱{previewTripCost} <span className="text-xs font-semibold text-muted">PHP</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
+              <div className="flex items-center justify-between text-xs text-muted pt-1">
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-blue-500" /> {formData.municipality} Benchmark
                 </span>
@@ -481,7 +476,7 @@ export const UserLandingPage: React.FC = () => {
             </div>
 
             {/* Feature Highlights List */}
-            <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+            <ul className="space-y-2.5 text-xs text-muted dark:text-slate-300 font-medium">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>48 Bohol Municipalities with live weekly fuel advisory adjustments</span>
@@ -504,14 +499,14 @@ export const UserLandingPage: React.FC = () => {
               {/* Tabs Switcher */}
               <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-slate-200/70 dark:border-white/10">
                 <div>
-                  <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                     {authMode === 'signup'
                       ? 'Driver Registration'
                       : authMode === 'forgot'
                         ? 'Reset Password'
                         : 'Account Sign In'}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {authMode === 'signup'
                       ? 'Register your motorcycle or tricycle to start calculating'
                       : authMode === 'forgot'
@@ -520,18 +515,14 @@ export const UserLandingPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="inline-flex p-1 rounded-xl bg-[#e7e9ec] dark:bg-[#20262e]">
+                <div className="segmented">
                   <button
                     type="button"
                     onClick={() => {
                       setAuthFeedback(null);
                       startTransition(() => setAuthMode('signin'));
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      authMode === 'signin' || authMode === 'forgot'
-                        ? 'bg-white dark:bg-[#2f363f] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(16,24,40,.12)]'
-                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    aria-pressed={authMode === 'signin' || authMode === 'forgot'}
                   >
                     Sign In
                   </button>
@@ -541,11 +532,7 @@ export const UserLandingPage: React.FC = () => {
                       setAuthFeedback(null);
                       startTransition(() => setAuthMode('signup'));
                     }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      authMode === 'signup'
-                        ? 'bg-white dark:bg-[#2f363f] text-slate-900 dark:text-white shadow-[0_1px_2px_rgba(16,24,40,.12)]'
-                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    aria-pressed={authMode === 'signup'}
                   >
                     Create Account
                   </button>
@@ -557,7 +544,7 @@ export const UserLandingPage: React.FC = () => {
                 <div
                   className={`mb-5 p-3.5 rounded-2xl border text-xs font-semibold flex items-start gap-2.5 animate-in fade-in duration-150 ${
                     authFeedback.type === 'error'
-                      ? 'bg-rose-500/10 dark:bg-rose-950/40 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                      ? 'bg-red-500/10 dark:bg-red-950/40 border-red-500/35 text-red-700 dark:text-red-300'
                       : 'bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-500/35 text-emerald-800 dark:text-emerald-300'
                   }`}
                 >
@@ -614,7 +601,7 @@ export const UserLandingPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowSignInPassword(p => !p)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
                           aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
                         >
                           {showSignInPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -625,7 +612,7 @@ export const UserLandingPage: React.FC = () => {
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-4 rounded-xl bg-sign hover:bg-sign-dark text-white font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                    className="btn btn-primary w-full"
                   >
                     <span>Sign In to Account</span>
                     <ArrowRight className="w-4 h-4" />
@@ -635,7 +622,7 @@ export const UserLandingPage: React.FC = () => {
                 /* AUTH FORM: FORGOT PASSWORD RECOVERY */
                 forgotStep === 'identify' ? (
                   <form onSubmit={handleForgotIdentifySubmit} className="space-y-5">
-                    <div className="p-3.5 rounded-2xl glass-panel-subtle flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="p-3.5 rounded-xl glass-panel-subtle flex items-start gap-2.5 text-xs text-muted dark:text-slate-300">
                       <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                       <span>
                         Enter the <strong>email address</strong> or <strong>nickname</strong> linked to your Byahe ni Bai account to generate a recovery verification code.
@@ -664,14 +651,14 @@ export const UserLandingPage: React.FC = () => {
                           setAuthFeedback(null);
                           startTransition(() => setAuthMode('signin'));
                         }}
-                        className="w-full sm:w-auto px-4 py-3 rounded-xl glass-btn text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="btn btn-secondary w-full sm:w-auto"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Back to Sign In</span>
                       </button>
                       <button
                         type="submit"
-                        className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-sign hover:bg-sign-dark text-white font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                        className="btn btn-primary w-full sm:flex-1"
                       >
                         <span>Send Recovery Code</span>
                         <ArrowRight className="w-4 h-4" />
@@ -695,7 +682,7 @@ export const UserLandingPage: React.FC = () => {
                       </div>
                       <p className="text-xs text-blue-800 dark:text-blue-300">
                         Your 6-digit recovery code:{' '}
-                        <span className="font-mono font-black tracking-widest px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900 text-blue-700 dark:text-blue-300 border border-blue-400/40 select-all">
+                        <span className="font-mono font-bold tracking-widest px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900 text-blue-700 dark:text-blue-300 border border-blue-400/40 select-all">
                           {generatedCode}
                         </span>
                       </p>
@@ -703,7 +690,7 @@ export const UserLandingPage: React.FC = () => {
 
                     <div>
                       <label htmlFor={`${formId}-forgot-code`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        6-Digit Verification Code <span className="text-rose-500">*</span>
+                        6-Digit Verification Code <span className="text-red-500">*</span>
                       </label>
                       <input
                         id={`${formId}-forgot-code`}
@@ -721,7 +708,7 @@ export const UserLandingPage: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
                         <label htmlFor={`${formId}-forgot-pass`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          New Password <span className="text-rose-500">*</span>
+                          New Password <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
                           <input
@@ -737,7 +724,7 @@ export const UserLandingPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setShowNewPassword(p => !p)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
                             aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                           >
                             {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -747,7 +734,7 @@ export const UserLandingPage: React.FC = () => {
 
                       <div>
                         <label htmlFor={`${formId}-forgot-confirm`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Confirm New Password <span className="text-rose-500">*</span>
+                          Confirm New Password <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
                           <input
@@ -763,7 +750,7 @@ export const UserLandingPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setShowConfirmNewPassword(p => !p)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
                             aria-label={showConfirmNewPassword ? 'Hide password' : 'Show password'}
                           >
                             {showConfirmNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -779,14 +766,14 @@ export const UserLandingPage: React.FC = () => {
                           setAuthFeedback(null);
                           setForgotStep('identify');
                         }}
-                        className="w-full sm:w-auto px-4 py-3 rounded-xl glass-btn text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="btn btn-secondary w-full sm:w-auto"
                       >
                         <ArrowLeft className="w-3.5 h-3.5" />
                         <span>Change Account</span>
                       </button>
                       <button
                         type="submit"
-                        className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-sign hover:bg-sign-dark text-white font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                        className="btn btn-primary w-full sm:flex-1"
                       >
                         <Lock className="w-4 h-4" />
                         <span>Save New Password</span>
@@ -800,7 +787,7 @@ export const UserLandingPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label htmlFor={`${formId}-name`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Full Name <span className="text-rose-500">*</span>
+                        Full Name <span className="text-red-500">*</span>
                       </label>
                       <input
                         id={`${formId}-name`}
@@ -815,7 +802,7 @@ export const UserLandingPage: React.FC = () => {
 
                     <div>
                       <label htmlFor={`${formId}-email`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Email Address <span className="text-rose-500">*</span>
+                        Email Address <span className="text-red-500">*</span>
                       </label>
                       <input
                         id={`${formId}-email`}
@@ -833,7 +820,7 @@ export const UserLandingPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label htmlFor={`${formId}-pass`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Password <span className="text-rose-500">*</span>
+                        Password <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <input
@@ -849,7 +836,7 @@ export const UserLandingPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowPassword(p => !p)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -859,7 +846,7 @@ export const UserLandingPage: React.FC = () => {
 
                     <div>
                       <label htmlFor={`${formId}-confirm-pass`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Confirm Password <span className="text-rose-500">*</span>
+                        Confirm Password <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <input
@@ -875,7 +862,7 @@ export const UserLandingPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(p => !p)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
                           aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                         >
                           {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -887,7 +874,7 @@ export const UserLandingPage: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label htmlFor={`${formId}-muni`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Bohol Municipality <span className="text-rose-500">*</span>
+                        Bohol Municipality <span className="text-red-500">*</span>
                       </label>
                       <select
                         id={`${formId}-muni`}
@@ -922,7 +909,7 @@ export const UserLandingPage: React.FC = () => {
                   {/* Driver Classification */}
                   <fieldset className="space-y-1.5 pt-1">
                     <legend className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                      Transport Classification <span className="text-rose-500">*</span>
+                      Transport Classification <span className="text-red-500">*</span>
                     </legend>
                     <div className="grid grid-cols-3 gap-2">
                       {[
@@ -938,15 +925,15 @@ export const UserLandingPage: React.FC = () => {
                             onClick={() => handleDriverCategoryChange(cat.type as Exclude<UserType, 'admin'>)}
                             className={`p-2.5 rounded-2xl border text-center transition-all cursor-pointer ${
                               isSelected
-                                ? 'border-blue-500 bg-blue-500/10 ring-2 ring-blue-500/30'
+                                ? 'border-sign bg-sign/[.06] dark:bg-sign/15'
                                 : 'glass-panel-subtle hover:border-slate-300 dark:hover:border-white/15'
                             }`}
                           >
-                            <Bike className={`w-4 h-4 mx-auto mb-1 ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                            <span className="block text-xs font-extrabold text-slate-900 dark:text-white">
+                            <Bike className={`w-4 h-4 mx-auto mb-1 ${isSelected ? 'text-sign dark:text-emerald-400' : 'text-muted'}`} />
+                            <span className="block text-xs font-bold text-slate-900 dark:text-white">
                               {cat.label}
                             </span>
-                            <span className="block text-xs text-slate-400 font-medium">
+                            <span className="block text-xs text-muted font-medium">
                               {cat.desc}
                             </span>
                           </button>
@@ -956,8 +943,8 @@ export const UserLandingPage: React.FC = () => {
                   </fieldset>
 
                   {/* Vehicle Specs Fieldset */}
-                  <fieldset className="p-3.5 rounded-2xl glass-panel-subtle border border-slate-200/80 dark:border-white/10 space-y-3">
-                    <legend className="text-xs font-black text-slate-500 dark:text-slate-400 px-1">
+                  <fieldset className="p-3.5 rounded-xl glass-panel-subtle border border-slate-200/80 dark:border-white/10 space-y-3">
+                    <legend className="text-xs font-bold text-muted px-1">
                       Initial Garage Vehicle Configuration
                     </legend>
 
@@ -975,7 +962,7 @@ export const UserLandingPage: React.FC = () => {
                       </div>
 
                       <div className="relative">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                        <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-2.5 pointer-events-none" />
                         <input
                           id={`${formId}-vehicle-search`}
                           type="text"
@@ -988,7 +975,7 @@ export const UserLandingPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setVehicleSearchQuery('')}
-                            className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                            className="absolute right-2.5 top-2.5 text-muted hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                             title="Clear search"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -1015,10 +1002,10 @@ export const UserLandingPage: React.FC = () => {
                                 }`}
                               >
                                 <div className="min-w-0 pr-2">
-                                  <span className="font-extrabold truncate block">
+                                  <span className="font-bold truncate block">
                                     {cat.brand} {cat.model}
                                   </span>
-                                  <span className="text-xs text-slate-500 dark:text-slate-400 truncate block">
+                                  <span className="text-xs text-muted truncate block">
                                     {cat.version} ({cat.fuel_efficiency_km_per_l} km/L • {cat.fuel_type})
                                   </span>
                                 </div>
@@ -1082,7 +1069,7 @@ export const UserLandingPage: React.FC = () => {
                     {formData.isCustom && (
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Brand</label>
+                          <label className="block text-xs font-bold text-muted mb-1">Brand</label>
                           <input
                             type="text"
                             required
@@ -1092,7 +1079,7 @@ export const UserLandingPage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Model</label>
+                          <label className="block text-xs font-bold text-muted mb-1">Model</label>
                           <input
                             type="text"
                             required
@@ -1102,7 +1089,7 @@ export const UserLandingPage: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">km/L</label>
+                          <label className="block text-xs font-bold text-muted mb-1">km/L</label>
                           <input
                             type="number"
                             step="0.5"
@@ -1148,7 +1135,7 @@ export const UserLandingPage: React.FC = () => {
                     </div>
                   </fieldset>
 
-                  <div className="p-3 rounded-2xl glass-panel-subtle flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400">
+                  <div className="p-3 rounded-xl glass-panel-subtle flex items-start gap-2.5 text-xs text-muted ">
                     <Shield className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     <span>
                       Registration is protected under <strong>Republic Act 10173 (Data Privacy Act)</strong>. Your location logs and boundary metrics remain confidential.
@@ -1157,7 +1144,7 @@ export const UserLandingPage: React.FC = () => {
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 px-4 rounded-xl bg-sign hover:bg-sign-dark text-white font-bold text-sm shadow-md hover:shadow-lg transition-all active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                    className="btn btn-primary w-full"
                   >
                     <span>Complete Driver Registration</span>
                     <ArrowRight className="w-4 h-4" />

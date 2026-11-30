@@ -70,32 +70,32 @@ export const Navbar: React.FC<Props> = ({
           onClick={() => onNavigate('dashboard')}
           className="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer group min-w-0"
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-2xl overflow-hidden shadow-md shadow-blue-600/20 group-hover:scale-105 transition-transform bg-slate-900 shrink-0 border border-white/30 dark:border-white/10">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-2xl overflow-hidden transition-transform bg-slate-900 shrink-0 border border-white/30 dark:border-white/10">
             <img src="/logo.png?v=3" alt="Byahe ni Bai Logo" className="w-full h-full object-cover" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center space-x-1.5 whitespace-nowrap">
-              <span className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-white truncate">
+              <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">
                 Byahe ni Bai
               </span>
-              <span className="hidden sm:inline text-xs uppercase font-extrabold px-1.5 py-0.5 rounded-lg bg-emerald-500/15 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 whitespace-nowrap backdrop-blur-xs">
+              <span className="hidden sm:inline text-xs font-bold px-1.5 py-0.5 rounded-lg bg-emerald-500/15 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 whitespace-nowrap ">
                 Bohol
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium hidden xl:block whitespace-nowrap">
+            <p className="text-xs text-muted font-medium hidden 2xl:block whitespace-nowrap">
               Trip, Fuel & Income Management
             </p>
           </div>
         </div>
 
         {/* Desktop Navigation Tabs */}
-        <nav className="desktop-nav hidden lg:flex items-center space-x-1 text-xs font-bold text-slate-600 dark:text-slate-300 glass-panel-subtle p-1 rounded-2xl shrink-0">
+        <nav className="desktop-nav hidden lg:flex items-center space-x-1 text-xs font-bold text-muted dark:text-slate-300 bg-[#e7e9ec] dark:bg-[#20262e] p-1 rounded-xl shrink-0">
           <button
             onClick={() => onNavigate('dashboard')}
             className={`flex items-center px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'dashboard'
-                ? 'glass-btn bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 font-extrabold shadow-xs'
-                : 'hover:bg-white/40 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300'
+                ? 'bg-white dark:bg-[#2f363f] text-ink dark:text-white font-semibold'
+                : 'hover:bg-white/40 dark:hover:bg-white/5 text-muted dark:text-slate-300'
             }`}
           >
             <Flaticon name="home" className="w-3.5 h-3.5 mr-1.5 shrink-0" />
@@ -105,8 +105,8 @@ export const Navbar: React.FC<Props> = ({
             onClick={() => onNavigate('trips')}
             className={`flex items-center px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'trips'
-                ? 'glass-btn bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 font-extrabold shadow-xs'
-                : 'hover:bg-white/40 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300'
+                ? 'bg-white dark:bg-[#2f363f] text-ink dark:text-white font-semibold'
+                : 'hover:bg-white/40 dark:hover:bg-white/5 text-muted dark:text-slate-300'
             }`}
           >
             <Flaticon name="route" className="w-3.5 h-3.5 mr-1.5 shrink-0" />
@@ -116,8 +116,8 @@ export const Navbar: React.FC<Props> = ({
             onClick={() => onNavigate('vehicles')}
             className={`flex items-center px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'vehicles'
-                ? 'glass-btn bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 font-extrabold shadow-xs'
-                : 'hover:bg-white/40 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300'
+                ? 'bg-white dark:bg-[#2f363f] text-ink dark:text-white font-semibold'
+                : 'hover:bg-white/40 dark:hover:bg-white/5 text-muted dark:text-slate-300'
             }`}
           >
             <Flaticon name="motorcycle" className="w-3.5 h-3.5 mr-1.5 shrink-0" />
@@ -127,8 +127,8 @@ export const Navbar: React.FC<Props> = ({
             onClick={() => onNavigate('fuel')}
             className={`flex items-center px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'fuel' || activeTab === 'compare'
-                ? 'glass-btn bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 font-extrabold shadow-xs'
-                : 'hover:bg-white/40 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300'
+                ? 'bg-white dark:bg-[#2f363f] text-ink dark:text-white font-semibold'
+                : 'hover:bg-white/40 dark:hover:bg-white/5 text-muted dark:text-slate-300'
             }`}
           >
             <Flaticon name="fuel" className="w-3.5 h-3.5 mr-1.5 shrink-0" />
@@ -138,8 +138,8 @@ export const Navbar: React.FC<Props> = ({
             onClick={() => onNavigate('finances')}
             className={`flex items-center px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'finances'
-                ? 'glass-btn bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 font-extrabold shadow-xs'
-                : 'hover:bg-white/40 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300'
+                ? 'bg-white dark:bg-[#2f363f] text-ink dark:text-white font-semibold'
+                : 'hover:bg-white/40 dark:hover:bg-white/5 text-muted dark:text-slate-300'
             }`}
           >
             <Flaticon name="wallet" className="w-3.5 h-3.5 mr-1.5 shrink-0" />
@@ -149,8 +149,8 @@ export const Navbar: React.FC<Props> = ({
             onClick={() => onNavigate('reports')}
             className={`flex items-center px-2.5 xl:px-3 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'reports'
-                ? 'glass-btn bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 font-extrabold shadow-xs'
-                : 'hover:bg-white/40 dark:hover:bg-white/5 text-slate-600 dark:text-slate-300'
+                ? 'bg-white dark:bg-[#2f363f] text-ink dark:text-white font-semibold'
+                : 'hover:bg-white/40 dark:hover:bg-white/5 text-muted dark:text-slate-300'
             }`}
           >
             <Flaticon name="reports" className="w-3.5 h-3.5 mr-1.5 shrink-0" />
@@ -166,7 +166,7 @@ export const Navbar: React.FC<Props> = ({
               onClick={onOpenTutorial}
               aria-label="How to Use Byahe ni Bai"
               title="How to Use Byahe ni Bai"
-              className="w-[34px] h-[34px] flex items-center justify-center rounded-xl glass-btn text-slate-700 dark:text-slate-200 transition-all cursor-pointer shrink-0 active:scale-90 hover:scale-105"
+              className="size-10 flex items-center justify-center rounded-xl glass-btn text-slate-700 dark:text-slate-200 transition-all cursor-pointer shrink-0 "
             >
               <HelpCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             </button>
@@ -177,10 +177,10 @@ export const Navbar: React.FC<Props> = ({
             <button
               onClick={onOpenWhatsNew}
               title="What's New & Upcoming Bohol Fuel Advisories"
-              className="w-[34px] h-[34px] flex items-center justify-center rounded-xl glass-btn text-slate-700 dark:text-slate-200 transition-all cursor-pointer relative shrink-0 active:scale-90 hover:scale-105"
+              className="size-10 flex items-center justify-center rounded-xl glass-btn text-slate-700 dark:text-slate-200 transition-all cursor-pointer relative shrink-0 "
             >
               <Bell className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-900 " />
             </button>
           )}
 
@@ -189,7 +189,7 @@ export const Navbar: React.FC<Props> = ({
             onClick={toggleTheme}
             aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="w-[34px] h-[34px] flex items-center justify-center rounded-xl glass-btn text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer shrink-0 active:scale-90 hover:scale-105"
+            className="size-10 flex items-center justify-center rounded-xl glass-btn text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer shrink-0 "
           >
             <ThemeToggleIcon isDarkMode={isDarkMode} className="w-4 h-4" />
           </button>
@@ -198,33 +198,33 @@ export const Navbar: React.FC<Props> = ({
           <div className="relative shrink-0">
             <button
               onClick={() => setIsProfileOpen(!isProfileOpen)}
-              className={`h-[34px] flex items-center space-x-1.5 px-2.5 sm:px-3 rounded-xl border font-bold text-xs shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer shrink-0 backdrop-blur-md ${roleBadge?.color || 'bg-blue-100/70 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-200/80 dark:border-blue-800'}`}
+              className={`h-10 flex items-center space-x-1.5 px-2.5 sm:px-3 rounded-xl border font-bold text-xs hover:opacity-90 transition-all cursor-pointer shrink-0 ${roleBadge?.color || 'bg-blue-100/70 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-200/80 dark:border-blue-800'}`}
               title={`${currentUser.name} (${roleBadge?.label || 'Driver'})`}
             >
               <Bike className="w-3.5 h-3.5 text-current shrink-0" />
-              <span className="hidden sm:inline font-extrabold max-w-[120px] truncate">{currentUser.name.split(' ')[0]}</span>
+              <span className="hidden sm:inline font-bold max-w-[120px] truncate">{currentUser.name.split(' ')[0]}</span>
               <span className="text-xs font-medium opacity-80 hidden xl:inline">({roleBadge?.label || 'Driver'})</span>
               <ChevronDown className="w-3 h-3 opacity-60 shrink-0" />
             </button>
 
             {/* Profile Dropdown */}
             {isProfileOpen && (
-              <div className="absolute right-0 mt-2 w-64 glass-modal rounded-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-100 shadow-xl">
+              <div className="absolute right-0 mt-2 w-64 glass-modal rounded-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-100 ">
                 <div className="pb-2.5 mb-2.5 border-b border-slate-200/50 dark:border-slate-700/50">
                   <div className="flex items-center space-x-2">
                     <div className="w-9 h-9 rounded-xl bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold text-base border border-blue-500/30">
                       <Bike className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div className="overflow-hidden">
-                      <p className="text-xs font-black text-slate-900 dark:text-white truncate">
+                      <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {currentUser.name}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      <p className="text-xs text-muted truncate">
                         {currentUser.email}
                       </p>
                     </div>
                   </div>
-                  <div className="mt-2 text-xs font-medium text-slate-600 dark:text-slate-400 flex items-center justify-between">
+                  <div className="mt-2 text-xs font-medium text-muted flex items-center justify-between">
                     <span>{currentUser.municipality}</span>
                     <span className="capitalize font-bold text-blue-600 dark:text-blue-400">
                       {roleBadge?.label}
@@ -307,13 +307,13 @@ export const Navbar: React.FC<Props> = ({
                       setIsProfileOpen(false);
                       logout();
                     }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 dark:hover:bg-rose-950/40 flex items-center space-x-2 cursor-pointer pt-1.5 border-t border-slate-200/50 dark:border-slate-700/50 transition-colors"
+                    className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-950/40 flex items-center space-x-2 cursor-pointer pt-1.5 border-t border-slate-200/50 dark:border-slate-700/50 transition-colors"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>
                   </button>
 
-                  <div className="pt-2 text-xs text-center font-medium text-slate-400 dark:text-slate-500">
+                  <div className="pt-2 text-xs text-center font-medium text-muted ">
                     Byahe ni Bai {APP_REVISION_LABEL} • {APP_BUILD_DATE}
                   </div>
                 </div>

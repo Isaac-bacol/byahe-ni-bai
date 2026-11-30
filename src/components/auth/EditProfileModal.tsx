@@ -11,8 +11,6 @@ import {
   Save,
   Phone,
   Mail,
-  MapPin,
-  Shield,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { BOHOL_MUNICIPALITIES } from '../../lib/boholData';
@@ -126,8 +124,8 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200">
-      <div className="glass-modal w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 overflow-y-auto animate-in fade-in duration-200">
+      <div className="glass-modal w-full max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
         {/* Modal Header */}
         <div className="flex items-center justify-between pb-3.5 border-b border-slate-200/60 dark:border-white/10">
           <div className="flex items-center space-x-3">
@@ -135,17 +133,17 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <UserCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                 Edit Driver Profile
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-muted ">
                 Update your credentials, municipality, and driver classification
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            className="p-1.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -154,8 +152,8 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
         {/* Feedback Messages */}
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center space-x-2 animate-in slide-in-from-top-1">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+          <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-700 dark:text-red-300 text-xs font-semibold flex items-center space-x-2 animate-in slide-in-from-top-1">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -173,7 +171,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Full Name <span className="text-rose-500">*</span>
+                Full Name <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -187,7 +185,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Email Address <span className="text-rose-500">*</span>
+                Email Address <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <input
@@ -198,7 +196,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   placeholder="juan@gmail.com"
                   className="glass-input w-full pl-3.5 pr-8 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden"
                 />
-                <Mail className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-4 h-4 text-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           </div>
@@ -207,7 +205,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                Bohol Municipality <span className="text-rose-500">*</span>
+                Bohol Municipality <span className="text-red-500">*</span>
               </label>
               <select
                 required
@@ -239,7 +237,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   placeholder="0917-xxx-xxxx"
                   className="glass-input w-full pl-3.5 pr-8 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden"
                 />
-                <Phone className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Phone className="w-4 h-4 text-muted absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           </div>
@@ -247,7 +245,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
           {/* Transport Classification */}
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              Transport Classification <span className="text-rose-500">*</span>
+              Transport Classification <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -255,8 +253,8 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 onClick={() => setUserType('motorist')}
                 className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                   userType === 'motorist'
-                    ? 'border-blue-500 bg-blue-500/15 text-blue-700 dark:text-blue-300 shadow-xs'
-                    : 'glass-btn text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'border-sign bg-sign/[.06] dark:bg-sign/15 text-sign dark:text-emerald-400'
+                    : 'glass-btn text-muted hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <div className="flex items-center space-x-1.5 mb-1">
@@ -271,8 +269,8 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 onClick={() => setUserType('habal_habal')}
                 className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                   userType === 'habal_habal'
-                    ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-xs'
-                    : 'glass-btn text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'border-sign bg-sign/[.06] dark:bg-sign/15 text-sign dark:text-emerald-400'
+                    : 'glass-btn text-muted hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <div className="flex items-center space-x-1.5 mb-1">
@@ -287,8 +285,8 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 onClick={() => setUserType('tricycle')}
                 className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                   userType === 'tricycle'
-                    ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 shadow-xs'
-                    : 'glass-btn text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'border-sign bg-sign/[.06] dark:bg-sign/15 text-sign dark:text-emerald-400'
+                    : 'glass-btn text-muted hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <div className="flex items-center space-x-1.5 mb-1">
@@ -316,14 +314,14 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 </span>
               </label>
               {changePassword && (
-                <span className="text-xs text-slate-400">Min. 6 characters</span>
+                <span className="text-xs text-muted">Min. 6 characters</span>
               )}
             </div>
 
             {changePassword && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1 animate-in slide-in-from-top-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-bold text-muted mb-1">
                     New Password
                   </label>
                   <div className="relative">
@@ -338,7 +336,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <button
                       type="button"
                       onClick={() => setShowPassword(p => !p)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -347,7 +345,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-xs font-bold text-muted mb-1">
                     Confirm New Password
                   </label>
                   <div className="relative">
@@ -362,7 +360,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(p => !p)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                       aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                     >
                       {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -379,14 +377,14 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-muted dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-white font-bold text-xs shadow-md hover:shadow-lg transition-all active:scale-98 flex items-center space-x-1.5 cursor-pointer disabled:opacity-50 bg-sign hover:bg-sign-dark"
+              className="btn btn-primary"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{isSubmitting ? 'Saving...' : 'Save Profile Changes'}</span>

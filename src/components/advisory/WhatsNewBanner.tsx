@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
+import {
+  ChevronRight,
+  ChevronLeft,
+} from 'lucide-react';
 import { useFuelPriceFeed } from '../../lib/fuelPriceSync';
 
 interface Props {
@@ -36,18 +39,18 @@ export const WhatsNewBanner: React.FC<Props> = ({ onOpenWhatsNew }) => {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onClick={onOpenWhatsNew}
-      className="advisory-banner hidden md:block shrink-0 w-full bg-blue-50/90 dark:bg-slate-950/95 border-b border-blue-200/80 dark:border-blue-950/60 text-slate-900 dark:text-white py-2 px-3.5 sm:px-6 cursor-pointer select-none transition-colors hover:bg-blue-100/90 dark:hover:bg-slate-900 group print:hidden"
+      className="advisory-banner hidden md:block shrink-0 w-full bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white py-2 px-3.5 sm:px-6 cursor-pointer select-none transition-colors hover:bg-blue-100/90 dark:hover:bg-slate-900 group print:hidden"
       title="Click to view full advisory and What's New"
     >
       <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 text-xs sm:text-sm">
         {/* Left Side: Badge + Headline */}
         <div className="flex items-center space-x-2.5 sm:space-x-3 overflow-hidden">
           {currentItem.type === 'alert' ? (
-            <span className="shrink-0 px-2 py-0.5 rounded-sm bg-red-500 text-white text-xs font-black shadow-xs shadow-red-500/40 animate-pulse">
+            <span className="shrink-0 px-2 py-0.5 rounded-sm bg-red-500 text-white text-xs font-bold ">
               {currentItem.badgeText}
             </span>
           ) : (
-            <span className="shrink-0 px-2 py-0.5 rounded-sm bg-emerald-500 text-white text-xs font-black shadow-xs shadow-emerald-500/40">
+            <span className="shrink-0 px-2 py-0.5 rounded-sm bg-emerald-500 text-white text-xs font-bold ">
               {currentItem.badgeText}
             </span>
           )}
@@ -60,7 +63,7 @@ export const WhatsNewBanner: React.FC<Props> = ({ onOpenWhatsNew }) => {
         </div>
 
         {/* Right Side: Step indicators + Arrows + Chevron */}
-        <div className="flex items-center space-x-2 shrink-0 text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 text-xs">
+        <div className="flex items-center space-x-2 shrink-0 text-muted group-hover:text-slate-700 dark:group-hover:text-slate-200 text-xs">
           {/* Subtle dots indicator */}
           <div className="hidden sm:flex items-center space-x-1 mr-1">
             {items.map((item, idx) => (
@@ -90,7 +93,7 @@ export const WhatsNewBanner: React.FC<Props> = ({ onOpenWhatsNew }) => {
             </button>
           </div>
 
-          <ChevronRight className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:translate-x-0.5 group-hover:text-slate-700 dark:group-hover:text-white transition-all" />
+          <ChevronRight className="w-4 h-4 text-muted group-hover:text-slate-700 dark:group-hover:text-white transition-all" />
         </div>
       </div>
     </div>

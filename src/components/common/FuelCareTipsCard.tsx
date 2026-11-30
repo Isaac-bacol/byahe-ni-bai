@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   Circle,
   ShieldCheck,
-  RotateCcw
+  RotateCcw,
 } from 'lucide-react';
 import type { Vehicle } from '../../types';
 
@@ -172,7 +172,7 @@ export const FuelCareTipsCard: React.FC<Props> = ({
   const completedCount = CHECKUP_SCHEDULE.filter(item => Boolean(checkedMap[item.id])).length;
 
   return (
-    <div className="rounded-3xl glass-panel p-4 sm:p-5 space-y-3.5 shadow-xs print:hidden">
+    <div className="rounded-2xl glass-panel p-4 sm:p-5 space-y-3.5 print:hidden">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center space-x-2.5 min-w-0">
@@ -180,10 +180,10 @@ export const FuelCareTipsCard: React.FC<Props> = ({
             <Wrench className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-              Fuel Saving, Vehicle Optimization & Check-Up Guide
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
+              Fuel and vehicle care tips
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-xs text-muted truncate">
               {vehicle
                 ? `Tailored care tips for ${vehicle.brand} ${vehicle.model} (${vehicle.fuel_efficiency_km_per_l} km/L)`
                 : 'Practical eco-driving & preventive maintenance habits for Bohol roads'}
@@ -203,45 +203,33 @@ export const FuelCareTipsCard: React.FC<Props> = ({
       </div>
 
       {/* 3-Tab Switcher */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl glass-panel-subtle text-xs font-extrabold">
+      <div className="segmented">
         <button
           type="button"
           onClick={() => setActiveTab('save')}
-          className={`py-2 px-2 rounded-xl flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'save'
-              ? 'glass-btn bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-500/40 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          aria-pressed={activeTab === 'save'}
         >
-          <Fuel className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Save Gas</span>
+          <Fuel className="hidden sm:block size-4 shrink-0" />
+          <span>Save fuel</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('optimize')}
-          className={`py-2 px-2 rounded-xl flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'optimize'
-              ? 'glass-btn bg-blue-500/15 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border-blue-500/40 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          aria-pressed={activeTab === 'optimize'}
         >
-          <Gauge className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">Optimize</span>
+          <Gauge className="hidden sm:block size-4 shrink-0" />
+          <span>Maintain</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('checkup')}
-          className={`py-2 px-2 rounded-xl flex items-center justify-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'checkup'
-              ? 'glass-btn bg-amber-500/15 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-          }`}
+          aria-pressed={activeTab === 'checkup'}
         >
-          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">
-            Check-Up ({completedCount}/{CHECKUP_SCHEDULE.length})
+          <ShieldCheck className="hidden sm:block size-4 shrink-0" />
+          <span>
+            Checks {completedCount}/{CHECKUP_SCHEDULE.length}
           </span>
         </button>
       </div>
@@ -252,17 +240,17 @@ export const FuelCareTipsCard: React.FC<Props> = ({
           {SAVE_GASOLINE_TIPS.map((tip) => (
             <div
               key={tip.id}
-              className="p-3 rounded-2xl glass-panel-subtle space-y-1 border border-white/30 dark:border-white/10"
+              className="p-3 rounded-xl glass-panel-subtle space-y-1 border border-white/30 dark:border-white/10"
             >
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                <h4 className="text-base font-semibold text-slate-900 dark:text-white">
                   {tip.title}
                 </h4>
-                <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                   {tip.badge}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-muted dark:text-slate-300 leading-relaxed">
                 {tip.description}
               </p>
             </div>
@@ -275,17 +263,17 @@ export const FuelCareTipsCard: React.FC<Props> = ({
           {OPTIMIZE_VEHICLE_TIPS.map((tip) => (
             <div
               key={tip.id}
-              className="p-3 rounded-2xl glass-panel-subtle space-y-1 border border-white/30 dark:border-white/10"
+              className="p-3 rounded-xl glass-panel-subtle space-y-1 border border-white/30 dark:border-white/10"
             >
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                <h4 className="text-base font-semibold text-slate-900 dark:text-white">
                   {tip.title}
                 </h4>
-                <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-extrabold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+                <span className="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
                   {tip.badge}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-muted dark:text-slate-300 leading-relaxed">
                 {tip.description}
               </p>
             </div>
@@ -295,7 +283,7 @@ export const FuelCareTipsCard: React.FC<Props> = ({
 
       {activeTab === 'checkup' && (
         <div className="space-y-2.5 animate-in fade-in duration-150">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-0.5">
+          <div className="flex items-center justify-between text-xs text-muted px-0.5">
             <span>
               Tap each routine check-up item once inspected ({completedCount}/{CHECKUP_SCHEDULE.length} completed):
             </span>
@@ -303,7 +291,7 @@ export const FuelCareTipsCard: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={resetChecklist}
-                className="inline-flex items-center space-x-1 font-bold text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                className="inline-flex items-center space-x-1 font-bold text-muted hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset</span>
@@ -330,13 +318,13 @@ export const FuelCareTipsCard: React.FC<Props> = ({
                   {isDone ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   ) : (
-                    <Circle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                    <Circle className="w-4 h-4 text-muted shrink-0 mt-0.5" />
                   )}
 
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span
-                        className={`text-xs font-extrabold ${
+                        className={`text-xs font-bold ${
                           isDone
                             ? 'text-emerald-800 dark:text-emerald-200 line-through'
                             : 'text-slate-900 dark:text-white'
@@ -348,7 +336,7 @@ export const FuelCareTipsCard: React.FC<Props> = ({
                         {isDone ? `Checked ${checkedDate}` : item.interval}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                    <p className="text-xs text-muted dark:text-slate-300 mt-0.5">
                       {item.note}
                     </p>
                   </div>

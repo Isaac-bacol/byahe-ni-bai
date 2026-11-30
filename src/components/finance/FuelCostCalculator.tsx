@@ -1,628 +1,427 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import {
-  RotateCcw,
-  Copy,
-  Check,
-  Sparkles,
-  Info,
-  TrendingDown,
-  ArrowRightLeft,
-  Coins,
-  Car,
-  Compass
-} from 'lucide-react';
-import { Flaticon } from '../common/Flaticon';
+import React, { useState } from 'react';
+import { Check, Copy, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { estimateTravelTime } from '../../lib/boholData';
 import { PHILIPPINE_VEHICLE_CATALOG } from '../../lib/vehicleCatalog';
 import type { FuelType, VehicleType } from '../../types';
 
-interface RoutePreset {
-  name: string;
-  distanceKm: number;
-  description: string;
-}
-
-const BOHOL_ROUTE_PRESETS: RoutePreset[] = [
-  { name: 'Tagbilaran ↔ Panglao', distanceKm: 18, description: 'Airport & Alona Beach corridor' },
-  { name: 'Tagbilaran ↔ Baclayon', distanceKm: 7, description: 'Heritage town & coastal route' },
-  { name: 'Tagbilaran ↔ Loboc', distanceKm: 24, description: 'River tourism & Interior highway' },
-  { name: 'Tagbilaran ↔ Tubigon', distanceKm: 54, description: 'Commercial port & northwestern highway' },
-  { name: 'Tagbilaran ↔ Carmen', distanceKm: 55, description: 'Chocolate Hills scenic route' },
-  { name: 'Tagbilaran ↔ Jagna', distanceKm: 63, description: 'Mindanao ferry port & eastern coast' },
-  { name: 'Tagbilaran ↔ Ubay', distanceKm: 124, description: 'Northeastern terminal cross-island' },
+// Road distance from Tagbilaran City, one way
+const ROUTES = [
+  { name: 'Baclayon', km: 7 },
+  { name: 'Panglao', km: 18 },
+  { name: 'Loboc', km: 24 },
+  { name: 'Tubigon', km: 54 },
+  { name: 'Carmen', km: 55 },
+  { name: 'Jagna', km: 63 },
+  { name: 'Ubay', km: 124 },
 ];
 
-interface VehiclePreset {
+const FUELS: { type: FuelType; label: string }[] = [
+  { type: 'Gasoline', label: 'Gasoline' },
+  { type: 'Regular', label: 'Regular' },
+  { type: 'Premium 95', label: 'Premium' },
+  { type: 'Diesel', label: 'Diesel' },
+];
+
+interface VehicleOption {
+  id: string;
+  group: string;
   label: string;
   type: VehicleType;
-  efficiency: number;
-  iconName: 'motorcycle' | 'car';
+  fuel: FuelType;
+  kmPerL: number;
 }
 
-const VEHICLE_PRESETS: VehiclePreset[] = [
-  { label: 'Scooter / Motorcycle', type: 'motorcycle', efficiency: 45, iconName: 'motorcycle' },
-  { label: 'Tricycle (TODA)', type: 'tricycle', efficiency: 28, iconName: 'motorcycle' },
-  { label: 'Sedan / Hatchback', type: '4wheel', efficiency: 14, iconName: 'car' },
-  { label: 'SUV / Van / Pickup', type: '4wheel', efficiency: 10, iconName: 'car' },
-];
+const COMMON_TYPES: VehicleOption[] = [
+  { id: 'type-scooter', label: 'Scooter or motorcycle', type: 'motorcycle', kmPerL: 45 },
+  { id: 'type-tricycle', label: 'Tricycle', type: 'tricycle', kmPerL: 28 },
+  { id: 'type-sedan', label: 'Sedan or hatchback', type: '4wheel', kmPerL: 14 },
+  { id: 'type-suv', label: 'SUV, van or pickup', type: '4wheel', kmPerL: 10 },
+].map(v => ({ ...v, type: v.type as VehicleType, group: 'Not sure? Pick a type', fuel: 'Gasoline' as FuelType }));
+
+// Years come first because owners know the year better than the version name.
+const CATALOG: VehicleOption[] = PHILIPPINE_VEHICLE_CATALOG.map(c => ({
+  id: c.id,
+  group: c.brand,
+  label: `${c.brand} ${c.model}, ${c.years}, ${c.version}`,
+  type: c.vehicle_type,
+  fuel: c.fuel_type,
+  kmPerL: c.fuel_efficiency_km_per_l,
+}));
+
+const DEFAULT_DISTANCE = '18';
+const DEFAULT_CATALOG_ID = 'honda-click125-v2';
+
+const peso = (n: number) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(n);
+const positive = (s: string) => Math.max(0, Number(s) || 0);
+
+const hint = 'text-sm text-muted dark:text-[#a3abb4]';
+const input = 'glass-input w-full h-12 rounded-xl px-3.5 text-base font-semibold';
+const link = 'text-sm font-semibold text-route dark:text-[#7aa7ff] hover:underline cursor-pointer';
+const stepBtn =
+  'glass-btn size-12 shrink-0 rounded-xl grid place-items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route';
+const track = 'grid gap-1 p-1 rounded-xl bg-[#e7e9ec] dark:bg-[#20262e]';
+const segment = (on: boolean) =>
+  `h-11 rounded-lg text-[15px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route ${
+    on
+      ? 'bg-white dark:bg-[#2f363f] font-semibold shadow-[0_1px_2px_rgba(16,24,40,.12)]'
+      : 'text-muted dark:text-[#a3abb4] hover:text-ink dark:hover:text-white'
+  }`;
 
 export const FuelCostCalculator: React.FC = () => {
   const { userType } = useAuth();
   const { userVehicles, defaultVehicle, fuelPrices, financialSummary } = useData();
 
-  // Selection source: 'garage' | 'catalog' | 'custom'
-  const [vehicleSelectionSource, setVehicleSelectionSource] = useState<'garage' | 'catalog' | 'custom'>(() => {
-    return userVehicles.length > 0 ? 'garage' : 'catalog';
-  });
+  const [distance, setDistance] = useState(DEFAULT_DISTANCE);
+  const [roundTrip, setRoundTrip] = useState(false);
+  // null means "use the value that comes with the vehicle or this week's price"
+  const [vehicleId, setVehicleId] = useState<string | null>(null);
+  const [kmPerLInput, setKmPerLInput] = useState<string | null>(null);
+  const [fuelInput, setFuelInput] = useState<FuelType | null>(null);
+  const [priceInput, setPriceInput] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
-  // Selected vehicle or custom
-  const [selectedVehicleId, setSelectedVehicleId] = useState<string>(() => {
-    return defaultVehicle?.id || (userVehicles.length > 0 ? userVehicles[0].id : 'custom');
-  });
+  const garage: VehicleOption[] = userVehicles.map(v => ({
+    id: v.id,
+    group: 'My garage',
+    label: `${v.brand} ${v.model}${v.version ? `, ${v.version}` : ''}`,
+    type: v.vehicle_type,
+    fuel: v.fuel_type,
+    kmPerL: v.fuel_efficiency_km_per_l || 40,
+  }));
+  const options = [...garage, ...COMMON_TYPES, ...CATALOG];
+  const groups = [...new Set(options.map(o => o.group))];
+  const findVehicle = (id?: string | null) => options.find(o => o.id === id);
+  const vehicle =
+    findVehicle(vehicleId) ?? findVehicle(defaultVehicle?.id) ?? garage[0] ?? findVehicle(DEFAULT_CATALOG_ID) ?? COMMON_TYPES[0];
 
-  // Selected catalog item
-  const [selectedCatalogId, setSelectedCatalogId] = useState<string>('honda-click125-v2');
+  const fuel = fuelInput ?? vehicle.fuel;
+  const weeklyPrice =
+    fuelPrices.find(p => p.fuel_type === fuel)?.price_per_liter || (fuel === 'Diesel' ? 58.9 : fuel === 'Premium 95' ? 66.5 : 63.85);
 
-  // Trip settings
-  const [distanceKm, setDistanceKm] = useState<number>(18);
-  const [isRoundTrip, setIsRoundTrip] = useState<boolean>(false);
-  const [activePreset, setActivePreset] = useState<string>('Tagbilaran ↔ Panglao');
+  const oneWayKm = positive(distance);
+  const totalKm = roundTrip ? oneWayKm * 2 : oneWayKm;
+  const kmPerL = kmPerLInput === null ? vehicle.kmPerL : positive(kmPerLInput);
+  const price = priceInput === null ? weeklyPrice : positive(priceInput);
 
-  // Fuel settings
-  const [fuelType, setFuelType] = useState<FuelType>('Gasoline');
-  const [fuelEfficiency, setFuelEfficiency] = useState<number>(45);
-  const [fuelPrice, setFuelPrice] = useState<number>(63.85);
-  const [isCustomPrice, setIsCustomPrice] = useState<boolean>(false);
+  const problem =
+    vehicle.fuel === 'Electric'
+      ? "This vehicle is electric, so it doesn't use fuel. Choose another vehicle."
+      : !oneWayKm
+        ? 'Enter a distance to see the cost.'
+        : !kmPerL
+          ? 'Enter how many kilometers you get per liter.'
+          : !price
+            ? 'Enter a price per liter.'
+            : null;
 
-  // Copy notification
-  const [copied, setCopied] = useState<boolean>(false);
+  const liters = problem ? 0 : totalKm / kmPerL;
+  const cost = liters * price;
+  const costPerKm = problem ? 0 : price / kmPerL;
+  const travelTime = estimateTravelTime(totalKm, vehicle.type);
+  const tripLabel = `${totalKm} km ${roundTrip ? 'round trip' : 'one way'}`;
 
-  // Sync with selected vehicle when changed
-  useEffect(() => {
-    if (vehicleSelectionSource === 'garage' && selectedVehicleId !== 'custom') {
-      const veh = userVehicles.find(v => v.id === selectedVehicleId);
-      if (veh) {
-        setFuelEfficiency(veh.fuel_efficiency_km_per_l || 40);
-        if (veh.fuel_type) {
-          setFuelType(veh.fuel_type);
-        }
-      }
-    } else if (vehicleSelectionSource === 'catalog') {
-      const cat = PHILIPPINE_VEHICLE_CATALOG.find(c => c.id === selectedCatalogId);
-      if (cat) {
-        setFuelEfficiency(cat.fuel_efficiency_km_per_l);
-        setFuelType(cat.fuel_type);
-      }
-    }
-  }, [vehicleSelectionSource, selectedVehicleId, selectedCatalogId, userVehicles]);
+  const { allowanceBudget, allowanceRemaining } = financialSummary;
+  const allowanceShare = allowanceBudget > 0 ? Math.round((cost / allowanceBudget) * 100) : 0;
 
-  // Live Bohol benchmark fuel price lookup
-  const liveBenchmarkPrice = useMemo(() => {
-    const matched = fuelPrices.find(p => p.fuel_type === fuelType);
-    return matched?.price_per_liter || (fuelType === 'Diesel' ? 58.90 : fuelType === 'Premium 95' ? 66.50 : 63.85);
-  }, [fuelPrices, fuelType]);
+  const stepDistance = (by: number) => setDistance(String(Math.max(1, Math.round((oneWayKm + by) * 10) / 10)));
 
-  // Update fuel price when fuel type changes (if not manually overridden)
-  useEffect(() => {
-    if (!isCustomPrice) {
-      setFuelPrice(liveBenchmarkPrice);
-    }
-  }, [fuelType, liveBenchmarkPrice, isCustomPrice]);
-
-  // Calculation values
-  const effectiveDistance = useMemo(() => {
-    return isRoundTrip ? distanceKm * 2 : distanceKm;
-  }, [distanceKm, isRoundTrip]);
-
-  const safeEfficiency = useMemo(() => {
-    return Math.max(1, fuelEfficiency);
-  }, [fuelEfficiency]);
-
-  const litersNeeded = useMemo(() => {
-    return effectiveDistance / safeEfficiency;
-  }, [effectiveDistance, safeEfficiency]);
-
-  const totalFuelCost = useMemo(() => {
-    return litersNeeded * fuelPrice;
-  }, [litersNeeded, fuelPrice]);
-
-  const costPerKm = useMemo(() => {
-    return fuelPrice / safeEfficiency;
-  }, [fuelPrice, safeEfficiency]);
-
-  const travelTimeEstimate = useMemo(() => {
-    const selectedVeh = userVehicles.find(v => v.id === selectedVehicleId);
-    const vType = selectedVeh?.vehicle_type || (fuelEfficiency < 18 ? '4wheel' : fuelEfficiency < 35 ? 'tricycle' : 'motorcycle');
-    return estimateTravelTime(effectiveDistance, vType);
-  }, [effectiveDistance, selectedVehicleId, userVehicles, fuelEfficiency]);
-
-  // Format PHP
-  const formatPHP = (val: number) => {
-    return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }).format(val);
+  const pickVehicle = (id: string) => {
+    const next = findVehicle(id);
+    setVehicleId(id);
+    setKmPerLInput(null);
+    setFuelInput(null);
+    // A typed pump price only still applies if the fuel stays the same.
+    if (next?.fuel !== fuel) setPriceInput(null);
   };
 
-  // Reset to default settings
-  const handleReset = () => {
-    setDistanceKm(18);
-    setIsRoundTrip(false);
-    setActivePreset('Tagbilaran ↔ Panglao');
-    setSelectedVehicleId(defaultVehicle?.id || (userVehicles[0]?.id ?? 'custom'));
-    setFuelType('Gasoline');
-    setIsCustomPrice(false);
-    setFuelPrice(63.85);
-    setFuelEfficiency(45);
+  const pickFuel = (type: FuelType) => {
+    if (type !== fuel) setPriceInput(null);
+    setFuelInput(type);
   };
 
-  // Copy Calculation Summary
-  const handleCopySummary = () => {
-    const summary = `Byahe ni Bai - Fuel Cost Estimate (Bohol)
-• Route Distance: ${effectiveDistance} km ${isRoundTrip ? '(Round-Trip)' : '(One-Way)'}
-• Fuel Needed: ${litersNeeded.toFixed(2)} Liters (${fuelType} @ ₱${fuelPrice.toFixed(2)}/L)
-• Fuel Efficiency: ${fuelEfficiency} km/L
-• Total Fuel Cost: ${formatPHP(totalFuelCost)}
-• Cost per km: ${formatPHP(costPerKm)}/km
-• Estimated Travel Time: ~${travelTimeEstimate}
-Calculated via Byahe ni Bai (FuelWatch PH Benchmark)`;
+  const reset = () => {
+    setDistance(DEFAULT_DISTANCE);
+    setRoundTrip(false);
+    setVehicleId(null);
+    setKmPerLInput(null);
+    setFuelInput(null);
+    setPriceInput(null);
+  };
 
-    navigator.clipboard.writeText(summary);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2200);
+  const copy = async () => {
+    const text = [
+      'Byahe ni Bai fuel estimate',
+      `Distance: ${tripLabel}`,
+      `Vehicle: ${vehicle.label} (${kmPerL} km/L)`,
+      `Fuel: ${liters.toFixed(2)} L of ${fuel} at ${peso(price)} per liter`,
+      `Total fuel cost: ${peso(cost)}`,
+      `Cost per km: ${peso(costPerKm)}`,
+      `Travel time: about ${travelTime}`,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+    setTimeout(() => setCopyState('idle'), 2500);
   };
 
   return (
-    <div className="glass-panel rounded-3xl overflow-hidden transition-colors">
-      {/* Header Banner */}
-      <div className="p-5 sm:p-6 text-white relative overflow-hidden backdrop-blur-md border-b border-white/10 bg-sign hover:bg-sign-dark">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-20 w-60 h-60 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-          <div className="flex items-start space-x-3 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl p-2 sm:p-2.5 text-white flex items-center justify-center shadow-md shadow-emerald-900/30 shrink-0 mt-0.5 bg-sign hover:bg-sign-dark">
-              <Flaticon name="calculator" className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center flex-wrap gap-1.5">
-                <h3 className="text-base sm:text-xl font-black tracking-tight text-white">Fuel Cost Calculator</h3>
-                <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0 backdrop-blur-xs">
-                  Tantiya sa Gasolina
-                </span>
-              </div>
-              <p className="text-xs sm:text-xs text-slate-300 mt-1 leading-snug">
-                Calculate expected fuel consumption, trip expenses, and budget impact with live Bohol benchmarks
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start md:self-auto shrink-0 flex-wrap">
-            <button
-              onClick={handleCopySummary}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-bold transition-all cursor-pointer border border-white/15 shrink-0 backdrop-blur-xs"
-              title="Copy estimate breakdown to clipboard"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied!' : 'Copy Summary'}</span>
-            </button>
-
-            <button
-              onClick={handleReset}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-bold transition-all cursor-pointer border border-white/15 shrink-0 backdrop-blur-xs"
-              title="Reset all fields to defaults"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
-          </div>
+    <section aria-labelledby="fuel-calculator-title" className="glass-panel rounded-2xl text-ink dark:text-[#e6e9ec]">
+      <header className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6 pb-4">
+        <div>
+          <h3 id="fuel-calculator-title" className="text-xl font-bold tracking-tight">
+            Fuel cost calculator
+          </h3>
+          <p className={`${hint} mt-0.5`}>See what a trip will cost before you go.</p>
         </div>
+        <button
+          type="button"
+          onClick={reset}
+          className="glass-btn h-11 px-3.5 rounded-xl text-sm font-semibold flex items-center gap-2 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route"
+        >
+          <RotateCcw className="size-4" /> Reset
+        </button>
+      </header>
+
+      {/* Phones and tablets: keep the total in view while the inputs below change. The full result is announced instead. */}
+      <div
+        aria-hidden="true"
+        className="lg:hidden sticky top-14 sm:top-16 z-20 flex items-baseline justify-between gap-3 px-5 sm:px-6 py-3 bg-white dark:bg-[#1b2027] border-y border-[#e3e6ea] dark:border-[#2a3038]"
+      >
+        <span className={hint}>{problem ? 'Fuel cost' : tripLabel}</span>
+        <span className="font-sign text-2xl leading-none font-extrabold text-sign dark:text-[#3fbf8a]">{problem ? '–' : peso(cost)}</span>
       </div>
 
-      <div className="p-5 sm:p-6 space-y-6">
-        {/* Top Section: Quick Route Presets */}
-        <div>
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
-              <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Popular Bohol Route Presets:</span>
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400">Tap for instant distance</span>
-          </div>
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 lg:gap-8 px-5 sm:px-6 pt-5 lg:pt-2 pb-5 sm:pb-6">
+        <div className="min-w-0 space-y-8">
+          {/* Distance */}
+          <fieldset className="min-w-0">
+            <legend className="text-base font-semibold">How far are you going?</legend>
 
-          <div className="flex flex-wrap gap-2">
-            {BOHOL_ROUTE_PRESETS.map(preset => {
-              const isSelected = activePreset === preset.name && distanceKm === preset.distanceKm;
-              return (
-                <button
-                  key={preset.name}
-                  onClick={() => {
-                    setDistanceKm(preset.distanceKm);
-                    setActivePreset(preset.name);
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center space-x-1.5 ${
-                    isSelected
-                      ? 'text-white shadow-md bg-sign hover:bg-sign-dark'
-                      : 'glass-btn text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                  title={preset.description}
-                >
-                  <span>{preset.name}</span>
-                  <span className={`text-xs px-1.5 py-0.2 rounded-md ${isSelected ? 'bg-white/20 text-white' : 'bg-slate-200/60 dark:bg-slate-700/60 text-slate-600 dark:text-slate-400'}`}>
-                    {preset.distanceKm} km
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Middle Grid: Input Parameters */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Card 1: Distance & Trip Type */}
-          <div className="p-4 rounded-2xl glass-panel-subtle space-y-3.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
-                <Flaticon name="route" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Trip Distance</span>
-              </label>
-
-              {/* Round Trip Toggle */}
-              <button
-                type="button"
-                onClick={() => setIsRoundTrip(!isRoundTrip)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center space-x-1 ${
-                  isRoundTrip
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'glass-btn text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                <ArrowRightLeft className="w-3 h-3" />
-                <span>{isRoundTrip ? 'Round-Trip (2×)' : 'One-Way (1×)'}</span>
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="number"
-                  min="1"
-                  max="500"
-                  step="0.5"
-                  value={distanceKm || ''}
-                  onChange={e => {
-                    const val = Number(e.target.value);
-                    setDistanceKm(val);
-                    setActivePreset('');
-                  }}
-                  className="glass-input w-full px-3.5 py-2 rounded-xl text-sm font-extrabold text-slate-900 dark:text-white"
-                />
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">km</span>
-              </div>
-
-              <input
-                type="range"
-                min="1"
-                max="150"
-                step="1"
-                value={Math.min(150, distanceKm)}
-                onChange={e => {
-                  setDistanceKm(Number(e.target.value));
-                  setActivePreset('');
-                }}
-                className="w-full accent-emerald-600 cursor-pointer"
-              />
-
-              <div className="flex justify-between text-xs text-slate-400 font-medium">
-                <span>1 km</span>
-                <span>Total Calculated: <strong className="text-emerald-600 dark:text-emerald-400">{effectiveDistance} km</strong></span>
-                <span>150 km</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Vehicle & Fuel Efficiency */}
-          <div className="p-4 rounded-2xl glass-panel-subtle space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
-                <Flaticon name="motorcycle" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Vehicle & Model</span>
-              </label>
-
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                {vehicleSelectionSource === 'garage' ? 'From Garage' : vehicleSelectionSource === 'catalog' ? 'Catalog Model' : 'Custom'}
-              </span>
-            </div>
-
-            {/* Source Switcher */}
-            <div className="flex rounded-xl glass-panel-subtle p-1 text-xs font-bold">
-              {userVehicles.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setVehicleSelectionSource('garage')}
-                  className={`flex-1 py-1 px-1.5 rounded-lg transition-all text-center cursor-pointer ${
-                    vehicleSelectionSource === 'garage'
-                      ? 'glass-btn bg-white/70 dark:bg-slate-800/80 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  My Garage
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setVehicleSelectionSource('catalog')}
-                className={`flex-1 py-1 px-1.5 rounded-lg transition-all text-center cursor-pointer ${
-                  vehicleSelectionSource === 'catalog'
-                    ? 'glass-btn bg-white/70 dark:bg-slate-800/80 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Catalog Models
-              </button>
-              <button
-                type="button"
-                onClick={() => setVehicleSelectionSource('custom')}
-                className={`flex-1 py-1 px-1.5 rounded-lg transition-all text-center cursor-pointer ${
-                  vehicleSelectionSource === 'custom'
-                    ? 'glass-btn bg-white/70 dark:bg-slate-800/80 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
-              >
-                Custom
-              </button>
-            </div>
-
-            {/* If Garage */}
-            {vehicleSelectionSource === 'garage' && userVehicles.length > 0 && (
-              <div>
-                <select
-                  value={selectedVehicleId}
-                  onChange={e => setSelectedVehicleId(e.target.value)}
-                  className="glass-input w-full px-3 py-1.5 text-xs font-bold rounded-xl text-slate-800 dark:text-slate-200"
-                >
-                  {userVehicles.map(veh => (
-                    <option key={veh.id} value={veh.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                      {veh.brand} {veh.model} {veh.version ? `(${veh.version})` : ''} — {veh.fuel_efficiency_km_per_l} km/L
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* If Catalog */}
-            {vehicleSelectionSource === 'catalog' && (
-              <div className="space-y-1.5">
-                <select
-                  value={selectedCatalogId}
-                  onChange={e => setSelectedCatalogId(e.target.value)}
-                  className="glass-input w-full px-2.5 py-1.5 text-xs font-bold rounded-xl text-slate-800 dark:text-slate-200"
-                >
-                  {PHILIPPINE_VEHICLE_CATALOG.map(c => (
-                    <option key={c.id} value={c.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                      {c.brand} {c.model} • {c.version} ({c.fuel_efficiency_km_per_l} km/L)
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Efficiency Input & Presets */}
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="number"
-                  min="3"
-                  max="120"
-                  step="0.5"
-                  value={fuelEfficiency || ''}
-                  onChange={e => {
-                    setFuelEfficiency(Number(e.target.value));
-                    setVehicleSelectionSource('custom');
-                  }}
-                  className="glass-input w-full px-3.5 py-2 rounded-xl text-sm font-extrabold text-slate-900 dark:text-white"
-                />
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">km/L</span>
-              </div>
-
-              {/* Vehicle Presets Chips */}
-              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                {VEHICLE_PRESETS.map(vp => (
+            <p className={`${hint} mt-3`}>From Tagbilaran to</p>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {ROUTES.map(r => {
+                const on = oneWayKm === r.km;
+                return (
                   <button
-                    key={vp.label}
+                    key={r.name}
                     type="button"
-                    onClick={() => {
-                      setFuelEfficiency(vp.efficiency);
-                      setVehicleSelectionSource('custom');
-                    }}
-                    className={`px-2 py-1 rounded-lg text-xs font-bold text-left transition-colors cursor-pointer border ${
-                      fuelEfficiency === vp.efficiency && vehicleSelectionSource === 'custom'
-                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : 'border-slate-200/60 dark:border-slate-700/60 glass-panel-subtle text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    aria-pressed={on}
+                    onClick={() => setDistance(String(r.km))}
+                    className={`h-11 px-3.5 rounded-xl border text-sm font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-route ${
+                      on
+                        ? 'bg-sign border-sign text-white'
+                        : 'border-[#d3d8de] dark:border-[#343b45] hover:border-[#9aa3ad] dark:hover:border-[#5a6470]'
                     }`}
                   >
-                    <div className="truncate">{vp.label}</div>
-                    <div className="text-xs text-slate-400">{vp.efficiency} km/L</div>
+                    {r.name} <span className={on ? 'text-white/85' : 'text-muted dark:text-[#a3abb4]'}>{r.km} km</span>
                   </button>
-                ))}
+                );
+              })}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4 mt-4">
+              <div>
+                <label htmlFor="calc-distance" className={hint}>
+                  Or enter one-way distance (km)
+                </label>
+                <div className="flex gap-2 mt-1.5">
+                  <button type="button" onClick={() => stepDistance(-1)} disabled={oneWayKm <= 1} aria-label="1 km less" className={`${stepBtn} disabled:opacity-40 disabled:cursor-not-allowed`}>
+                    <Minus className="size-5" />
+                  </button>
+                  <input
+                    id="calc-distance"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="any"
+                    value={distance}
+                    onChange={e => setDistance(e.target.value)}
+                    className={`${input} min-w-0 text-center`}
+                  />
+                  <button type="button" onClick={() => stepDistance(1)} aria-label="1 km more" className={stepBtn}>
+                    <Plus className="size-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div role="group" aria-labelledby="calc-trip">
+                <span id="calc-trip" className={hint}>
+                  Trip
+                </span>
+                <div className={`${track} grid-cols-2 mt-1.5`}>
+                  <button type="button" aria-pressed={!roundTrip} onClick={() => setRoundTrip(false)} className={segment(!roundTrip)}>
+                    One way
+                  </button>
+                  <button type="button" aria-pressed={roundTrip} onClick={() => setRoundTrip(true)} className={segment(roundTrip)}>
+                    Round trip
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          </fieldset>
 
-          {/* Card 3: Fuel Type & Live Price */}
-          <div className="p-4 rounded-2xl glass-panel-subtle space-y-3.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1.5">
-                <Flaticon name="fuel" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Fuel Type & Price</span>
-              </label>
-
-              {isCustomPrice ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCustomPrice(false);
-                    setFuelPrice(liveBenchmarkPrice);
-                  }}
-                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                >
-                  Reset to Bohol Feed
-                </button>
-              ) : (
-                <span className="text-xs text-slate-400 font-medium">FuelWatch PH</span>
-              )}
+          {/* Vehicle */}
+          <fieldset className="min-w-0">
+            <legend className="text-base font-semibold">What are you driving?</legend>
+            <div className="grid sm:grid-cols-[minmax(0,1fr)_160px] gap-4 mt-3">
+              <div className="min-w-0">
+                <label htmlFor="calc-vehicle" className={hint}>
+                  Vehicle
+                </label>
+                <select id="calc-vehicle" value={vehicle.id} onChange={e => pickVehicle(e.target.value)} className={`${input} mt-1.5 truncate cursor-pointer`}>
+                  {groups.map(g => (
+                    <optgroup key={g} label={g}>
+                      {options
+                        .filter(o => o.group === g)
+                        .map(o => (
+                          <option key={o.id} value={o.id}>
+                            {o.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="calc-kmpl" className={hint}>
+                  Km per liter
+                </label>
+                <input
+                  id="calc-kmpl"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={kmPerLInput ?? vehicle.kmPerL}
+                  onChange={e => setKmPerLInput(e.target.value)}
+                  aria-describedby="calc-kmpl-hint"
+                  className={`${input} mt-1.5`}
+                />
+              </div>
             </div>
+            <p id="calc-kmpl-hint" className={`${hint} mt-2`}>
+              {kmPerLInput === null ? (
+                'Filled in for this vehicle. Change it if you know your real mileage.'
+              ) : (
+                <button type="button" onClick={() => setKmPerLInput(null)} className={link}>
+                  Use {vehicle.kmPerL} km/L for this vehicle
+                </button>
+              )}
+            </p>
+          </fieldset>
 
-            {/* Fuel Type Switcher */}
-            <div className="grid grid-cols-3 gap-1 p-1 glass-panel-subtle rounded-xl">
-              {(['Gasoline', 'Diesel', 'Premium 95'] as FuelType[]).map(ft => (
-                <button
-                  key={ft}
-                  type="button"
-                  onClick={() => {
-                    setFuelType(ft);
-                    setIsCustomPrice(false);
-                  }}
-                  className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                    fuelType === ft
-                      ? 'glass-btn bg-white/70 dark:bg-slate-800/80 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {ft === 'Premium 95' ? 'Premium' : ft}
+          {/* Fuel */}
+          <fieldset className="min-w-0">
+            <legend className="text-base font-semibold">Which fuel do you use?</legend>
+            <div className={`${track} grid-cols-2 sm:grid-cols-4 mt-3`}>
+              {FUELS.map(f => (
+                <button key={f.type} type="button" aria-pressed={fuel === f.type} onClick={() => pickFuel(f.type)} className={segment(fuel === f.type)}>
+                  {f.label}
                 </button>
               ))}
             </div>
+            <div className="mt-4 sm:max-w-[240px]">
+              <label htmlFor="calc-price" className={hint}>
+                Price per liter (₱)
+              </label>
+              <input
+                id="calc-price"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                value={priceInput ?? weeklyPrice.toFixed(2)}
+                onChange={e => setPriceInput(e.target.value)}
+                aria-describedby="calc-price-hint"
+                className={`${input} mt-1.5`}
+              />
+            </div>
+            <p id="calc-price-hint" className={`${hint} mt-2`}>
+              {priceInput === null ? (
+                'Bohol estimate. Change it to match the price at your pump.'
+              ) : (
+                <button type="button" onClick={() => setPriceInput(null)} className={link}>
+                  Use the Bohol estimate, {peso(weeklyPrice)}
+                </button>
+              )}
+            </p>
+          </fieldset>
+        </div>
 
-            {/* Price per liter input */}
-            <div className="space-y-1">
-              <div className="flex items-center space-x-2">
-                <div className="relative w-full">
-                  <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">₱</span>
-                  <input
-                    type="number"
-                    min="30"
-                    max="150"
-                    step="0.05"
-                    value={fuelPrice || ''}
-                    onChange={e => {
-                      setFuelPrice(Number(e.target.value));
-                      setIsCustomPrice(true);
-                    }}
-                    className="glass-input w-full pl-7 pr-3 py-2 rounded-xl text-sm font-extrabold text-slate-900 dark:text-white"
-                  />
-                </div>
-                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">/ Liter</span>
-              </div>
+        {/* Result */}
+        <aside aria-label="Estimate" className="self-start lg:sticky lg:top-20 rounded-2xl p-5 bg-[#f5f6f7] dark:bg-[#151a20] border border-[#e3e6ea] dark:border-[#2a3038]">
+          <div aria-live="polite" aria-atomic="true">
+            <p className={hint}>Estimated fuel cost</p>
+            {problem ? (
+              <p className="text-base font-semibold mt-2">{problem}</p>
+            ) : (
+              <>
+                <p className="font-sign text-[40px] leading-none font-extrabold text-sign dark:text-[#3fbf8a] mt-2 break-words">{peso(cost)}</p>
+                <p className={`${hint} mt-1`}>for {tripLabel}</p>
+              </>
+            )}
+          </div>
 
-              <p className="text-xs text-slate-400 flex items-center justify-between pt-0.5">
-                <span>Bohol Benchmark: <strong>₱{liveBenchmarkPrice.toFixed(2)}/L</strong></span>
-                {isCustomPrice && <span className="text-amber-500 font-bold">Custom Pump Price</span>}
+          {!problem && (
+            <>
+              <dl className="mt-4 divide-y divide-[#e3e6ea] dark:divide-[#2a3038] text-[15px]">
+                {[
+                  ['Fuel needed', `${liters.toFixed(2)} L`],
+                  ['Cost per km', peso(costPerKm)],
+                  ['Travel time', `About ${travelTime}`],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-3 py-2">
+                    <dt className="text-muted dark:text-[#a3abb4]">{label}</dt>
+                    <dd className="font-semibold tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {userType === 'motorist' && (
+                <p className="mt-3 text-sm leading-6">
+                  {cost > allowanceRemaining ? (
+                    <span className="font-semibold text-pin dark:text-[#ff8a7d]">
+                      This is {peso(cost - allowanceRemaining)} more than you have left in your allowance.
+                    </span>
+                  ) : (
+                    <>
+                      Uses {allowanceShare < 1 ? 'less than 1' : allowanceShare}% of your allowance and leaves{' '}
+                      <span className="font-semibold">{peso(allowanceRemaining - cost)}</span>.
+                    </>
+                  )}
+                </p>
+              )}
+
+              {(userType === 'habal_habal' || userType === 'tricycle') && (
+                <p className="mt-3 text-sm leading-6">
+                  Fuel plus 50% for other costs is <span className="font-semibold">{peso(Math.round(cost * 1.5))}</span>. This is only a guide.
+                  Charge the fare set by your LGU or TODA.
+                </p>
+              )}
+
+              <p className={`${hint} mt-3`}>
+                {totalKm} km ÷ {kmPerL} km/L × {peso(price)}
               </p>
-            </div>
-          </div>
-        </div>
 
-        {/* ------------------------------------------------------------- */}
-        {/* Results Banner: Reactive Outputs                              */}
-        {/* ------------------------------------------------------------- */}
-        <div className="p-4 sm:p-6 rounded-3xl glass-panel border border-emerald-400/30 backdrop-blur-xl">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            {/* 1. Estimated Total Cost */}
-            <div className="p-3 sm:p-4 rounded-2xl glass-panel-subtle border border-emerald-400/30 shadow-xs overflow-hidden">
-              <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 block truncate">
-                Estimated Fuel Cost
-              </span>
-              <div className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white mt-1 truncate">
-                {formatPHP(totalFuelCost)}
-              </div>
-              <span className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
-                Total peso spend
-              </span>
-            </div>
-
-            {/* 2. Fuel Volume (Liters) */}
-            <div className="p-3 sm:p-4 rounded-2xl glass-panel-subtle border border-slate-200/50 dark:border-slate-800/60 shadow-xs overflow-hidden">
-              <span className="text-xs font-extrabold text-blue-600 dark:text-blue-400 block truncate">
-                Fuel Needed
-              </span>
-              <div className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white mt-1 truncate">
-                {litersNeeded.toFixed(2)} <span className="text-xs sm:text-sm font-bold text-slate-400">L</span>
-              </div>
-              <span className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
-                at {fuelEfficiency} km/L
-              </span>
-            </div>
-
-            {/* 3. Cost Per Kilometer */}
-            <div className="p-3 sm:p-4 rounded-2xl glass-panel-subtle border border-slate-200/50 dark:border-slate-800/60 shadow-xs overflow-hidden">
-              <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300 block truncate">
-                Cost Per Km
-              </span>
-              <div className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white mt-1 truncate">
-                ₱{costPerKm.toFixed(2)}
-              </div>
-              <span className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
-                Vehicle operating rate
-              </span>
-            </div>
-
-            {/* 4. Travel Duration */}
-            <div className="p-3 sm:p-4 rounded-2xl glass-panel-subtle border border-slate-200/50 dark:border-slate-800/60 shadow-xs overflow-hidden">
-              <span className="text-xs font-extrabold text-blue-600 dark:text-blue-400 block truncate">
-                Travel Time
-              </span>
-              <div className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900 dark:text-white mt-1 truncate">
-                ~{travelTimeEstimate}
-              </div>
-              <span className="text-xs sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 block truncate">
-                Bohol road conditions
-              </span>
-            </div>
-          </div>
-
-          {/* Contextual Financial Impact by User Role */}
-          <div className="mt-3.5 pt-3.5 border-t border-emerald-500/20 flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-xs">
-            {userType === 'motorist' && (
-              <div className="flex items-start space-x-2 text-slate-700 dark:text-slate-200 min-w-0">
-                <Coins className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <p className="leading-snug">
-                  <strong>Allowance Impact:</strong> This trip will use{' '}
-                  <strong className="text-emerald-600 dark:text-emerald-400 font-extrabold">
-                    {Math.round((totalFuelCost / (financialSummary.allowanceBudget || 1)) * 100)}%
-                  </strong>{' '}
-                  of your allowance. Projected balance after trip:{' '}
-                  <strong>{formatPHP(Math.max(0, financialSummary.allowanceRemaining - totalFuelCost))}</strong>.
-                </p>
-              </div>
-            )}
-
-            {(userType === 'habal_habal' || userType === 'tricycle') && (
-              <div className="flex items-start space-x-2 text-slate-700 dark:text-slate-200 min-w-0">
-                <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <p className="leading-snug">
-                  <strong>Fare Guidance:</strong> Break-even fuel is{' '}
-                  <strong className="text-rose-600 dark:text-rose-400">{formatPHP(totalFuelCost)}</strong>. Suggested minimum fare:{' '}
-                  <strong className="text-emerald-600 dark:text-emerald-400">{formatPHP(Math.round(totalFuelCost * 1.5))}</strong>.
-                </p>
-              </div>
-            )}
-
-            {userType === 'admin' && (
-              <div className="flex items-center space-x-2 text-slate-700 dark:text-slate-200">
-                <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                <span>
-                  <strong>Island Fuel Economic Ratio:</strong> Gasoline benchmark at ₱{liveBenchmarkPrice.toFixed(2)}/L yielding ₱{costPerKm.toFixed(2)}/km operating base.
+              <button
+                type="button"
+                onClick={copy}
+                className="mt-4 w-full h-12 rounded-xl bg-sign hover:bg-sign-dark text-white font-semibold flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-sign"
+              >
+                {copyState === 'copied' ? <Check className="size-5" /> : <Copy className="size-5" />}
+                <span aria-live="polite">
+                  {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? "Couldn't copy. Try again." : 'Copy estimate'}
                 </span>
-              </div>
-            )}
-
-            <div className="text-xs text-slate-400 italic shrink-0 self-start md:self-auto">
-              Formula: (Distance ÷ km/L) × Price
-            </div>
-          </div>
-        </div>
+              </button>
+            </>
+          )}
+        </aside>
       </div>
-    </div>
+    </section>
   );
 };
-

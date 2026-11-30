@@ -72,7 +72,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [fuelStations, setFuelStations] = useState<FuelStation[]>(initial.fuelStations);
   const [fuelPrices, setFuelPrices] = useState<FuelPriceRecord[]>(initial.fuelPrices);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [supabaseConnected, setSupabaseConnected] = useState(isSupabaseConfigured());
+  const [supabaseConnected, setSupabaseConnected] = useState(false);
 
   useEffect(() => { saveToStorage('byahe_vehicles', vehicles); }, [vehicles]);
   useEffect(() => { saveToStorage('byahe_trips', trips); }, [trips]);
@@ -123,9 +123,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       setIsSyncing(true);
-      setSupabaseConnected(true);
-
       const { data: stationsData, error: stErr } = await client.from('fuel_stations').select('*');
+      setSupabaseConnected(!stErr); // supabase-js returns network failures as errors instead of throwing
       if (!stErr && stationsData && stationsData.length > 0) {
         setFuelStations(stationsData);
       }
@@ -150,6 +149,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setFuelPurchases(purData);
       }
     } catch (err) {
+      setSupabaseConnected(false);
       console.warn('Supabase sync skipped/failed, using local storage mode:', err);
     } finally {
       setIsSyncing(false);

@@ -5,12 +5,10 @@ import {
   Trash2,
   CheckCircle2,
   Receipt,
-  ArrowLeft,
   Camera,
-  Sparkles,
   Pencil,
 } from 'lucide-react';
-import { Flaticon } from '../common/Flaticon';
+import { PageHeader } from '../common/PageHeader';
 import { useData } from '../../context/DataContext';
 import type { FuelType, FuelPurchase } from '../../types';
 import { BOHOL_MUNICIPALITIES } from '../../lib/boholData';
@@ -117,74 +115,22 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
 
   return (
     <div className="space-y-4 pb-20 lg:pb-6">
-      {/* Top Controls */}
-      <div className="glass-panel p-5 rounded-3xl shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div className="flex items-center space-x-3">
-            {onBack && (
-              <button
-                onClick={onBack}
-                className="p-2 -ml-2 rounded-full glass-btn text-slate-600 dark:text-slate-300 transition-colors cursor-pointer shrink-0"
-                title="Go Back"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-            )}
-            <div>
-              <h2 className="text-xl font-black text-slate-800 dark:text-slate-100 flex items-center space-x-2">
-                <Flaticon name="fuel" className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>Fuel Management & Bohol FuelWatch</span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Live Bohol pump monitoring via FuelWatch PH and actual fuel receipts
-              </p>
-            </div>
-          </div>
+      <PageHeader title="Fuel" subtitle="Pump prices and your fuel receipts" onBack={onBack}>
+        <button type="button" onClick={() => setIsScannerOpen(true)} className="btn btn-secondary">
+          <Camera className="size-4" /> Scan receipt
+        </button>
+        <button type="button" onClick={handleOpenAddModal} className="btn btn-primary">
+          <Plus className="size-4" strokeWidth={2.5} /> Add fuel
+        </button>
+      </PageHeader>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            <button
-              onClick={() => setIsScannerOpen(true)}
-              className="flex items-center justify-center space-x-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 active:scale-95 text-xs font-black shadow-xs transition-all cursor-pointer backdrop-blur-xs"
-              title="Snap or upload physical Petron / gas receipt"
-            >
-              <Camera className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>SCAN RECEIPT (OCR)</span>
-            </button>
-
-            <button
-              onClick={handleOpenAddModal}
-              className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-900/20 transition-all cursor-pointer bg-sign hover:bg-sign-dark"
-            >
-              <Flaticon name="add" className="w-4 h-4" />
-              <span>MANUAL LOG</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Function Switcher Tabs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 p-1 glass-panel-subtle rounded-2xl">
-          <button
-            onClick={() => setActiveTab('compare')}
-            className={`py-2 px-2 text-xs font-bold rounded-xl transition-all cursor-pointer text-center ${
-              activeTab === 'compare'
-                ? 'glass-btn bg-white/80 dark:bg-white/15 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            Live FuelWatch PH (Bohol)
-          </button>
-
-          <button
-            onClick={() => setActiveTab('purchases')}
-            className={`py-2 px-2 text-xs font-bold rounded-xl transition-all cursor-pointer text-center ${
-              activeTab === 'purchases'
-                ? 'glass-btn bg-white/80 dark:bg-white/15 text-slate-900 dark:text-slate-100 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            Purchases Log ({userFuelPurchases.length})
-          </button>
-        </div>
+      <div className="segmented max-w-md">
+        <button type="button" onClick={() => setActiveTab('compare')} aria-pressed={activeTab === 'compare'}>
+          Pump prices
+        </button>
+        <button type="button" onClick={() => setActiveTab('purchases')} aria-pressed={activeTab === 'purchases'}>
+          My fuel log ({userFuelPurchases.length})
+        </button>
       </div>
 
       {/* ------------------------------------------------------------- */}
@@ -203,25 +149,25 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
         <div className="space-y-4">
           {/* Purchase Log list */}
           {userFuelPurchases.length === 0 ? (
-            <div className="rounded-3xl glass-panel p-10 text-center">
+            <div className="rounded-2xl glass-panel p-10 text-center">
               <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
                 <Receipt className="w-6 h-6" />
               </div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">No Fuel Purchases Recorded</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">No Fuel Purchases Recorded</h3>
+              <p className="text-xs text-muted mt-1 max-w-sm mx-auto">
                 Keep track of every liter and peso spent at Bohol gas stations. Scan your receipt or log manually.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button
                   onClick={() => setIsScannerOpen(true)}
-                  className="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center space-x-1.5 cursor-pointer active:scale-95 transition-all"
+                  className="btn btn-secondary"
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  <span>Scan Petron / Gas Receipt</span>
+                  <span>Scan a receipt</span>
                 </button>
                 <button
                   onClick={() => setIsPurchaseModalOpen(true)}
-                  className="px-4 py-2 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="btn btn-secondary"
                 >
                   Enter Manually
                 </button>
@@ -232,7 +178,7 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
               {userFuelPurchases.map(purchase => (
                 <div
                   key={purchase.id}
-                  className="glass-panel-interactive rounded-2xl p-4 transition-all shadow-xs"
+                  className="glass-panel-interactive rounded-2xl p-4 transition-all "
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-white/10 dark:border-white/10">
                     <div className="flex items-center space-x-2.5">
@@ -240,16 +186,16 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
                         <Fuel className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100">{purchase.station_name}</h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">{purchase.municipality}</p>
+                        <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100">{purchase.station_name}</h4>
+                        <p className="text-xs text-muted ">{purchase.municipality}</p>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-sm font-black text-rose-600 dark:text-rose-400 block">
+                      <span className="text-sm font-bold text-red-600 dark:text-red-400 block">
                         {formatPHP(purchase.total_cost)}
                       </span>
-                      <span className="text-xs text-slate-400 dark:text-slate-500">
+                      <span className="text-xs text-muted ">
                         {new Date(purchase.date).toLocaleDateString('en-PH', {
                           month: 'short',
                           day: 'numeric',
@@ -262,23 +208,23 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
                   {/* Math Formula breakdown as in prompt: Total = Price per Liter × Liters */}
                   <div className="grid grid-cols-3 gap-2 mt-3 text-xs">
                     <div className="p-2 rounded-xl glass-panel-subtle text-center">
-                      <span className="text-xs text-slate-400 dark:text-slate-400 font-bold block uppercase">Fuel Type</span>
+                      <span className="text-xs text-muted font-bold block ">Fuel Type</span>
                       <span className="font-semibold text-slate-800 dark:text-slate-200">{purchase.fuel_type}</span>
                     </div>
 
                     <div className="p-2 rounded-xl glass-panel-subtle text-center">
-                      <span className="text-xs text-slate-400 dark:text-slate-400 font-bold block uppercase">Price / L</span>
+                      <span className="text-xs text-muted font-bold block ">Price / L</span>
                       <span className="font-semibold text-slate-800 dark:text-slate-200">₱{purchase.price_per_liter.toFixed(2)}</span>
                     </div>
 
                     <div className="p-2 rounded-xl glass-panel-subtle text-center">
-                      <span className="text-xs text-slate-400 dark:text-slate-400 font-bold block uppercase">Volume</span>
+                      <span className="text-xs text-muted font-bold block ">Volume</span>
                       <span className="font-bold text-emerald-700 dark:text-emerald-400">{purchase.liters} Liters</span>
                     </div>
                   </div>
 
                   {purchase.notes && (
-                    <div className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
+                    <div className="mt-2 text-xs italic text-muted ">
                       "{purchase.notes}"
                     </div>
                   )}
@@ -301,7 +247,7 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
                           deleteFuelPurchase(purchase.id);
                         }
                       }}
-                      className="text-xs font-bold text-rose-500 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 flex items-center space-x-1 cursor-pointer transition-colors"
+                      className="text-xs font-bold text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 flex items-center space-x-1 cursor-pointer transition-colors"
                       title="Delete fuel purchase record"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -319,18 +265,18 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
       {/* ADD FUEL PURCHASE MODAL (Matching exact prompt formula)       */}
       {/* ------------------------------------------------------------- */}
       {isPurchaseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-md overflow-y-auto">
-          <div className="w-full max-w-lg glass-modal rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 overflow-y-auto">
+          <div className="w-full max-w-lg glass-modal rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-white/20 dark:border-white/10">
               <div className="flex items-center space-x-2">
                 <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
                   <Fuel className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 uppercase">
+                  <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
                     {editingPurchase ? 'Edit Fuel Purchase' : 'Add Fuel Purchase'}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-muted ">
                     {editingPurchase ? 'Update your gas refuel receipt details' : 'Record actual gas refuel receipt'}
                   </p>
                 </div>
@@ -340,7 +286,7 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
                   setIsPurchaseModalOpen(false);
                   setEditingPurchase(null);
                 }}
-                className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 font-bold text-sm cursor-pointer"
+                className="text-muted hover:text-slate-600 dark:hover:text-slate-300 font-bold text-sm cursor-pointer"
               >
                 ✕
               </button>
@@ -360,9 +306,9 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
                     setIsPurchaseModalOpen(false);
                     setIsScannerOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-extrabold text-xs border border-emerald-500/30 cursor-pointer transition-all active:scale-95"
+                  className="btn btn-secondary shrink-0"
                 >
-                  Scan Receipt Photo
+                  Scan receipt
                 </button>
               </div>
             )}
@@ -441,18 +387,18 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
               </div>
 
               {/* AUTO-COMPUTED TOTAL FORMULA CARD */}
-              <div className="p-3.5 rounded-2xl glass-panel-subtle border border-emerald-500/30 flex items-center justify-between">
+              <div className="p-3.5 rounded-xl glass-panel-subtle border border-emerald-500/30 flex items-center justify-between">
                 <div>
                   <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 block">
                     Formula: Total = Price/L × Liters
                   </span>
-                  <span className="text-xs text-slate-600 dark:text-slate-400">
+                  <span className="text-xs text-muted ">
                     ₱{pricePerLiter.toFixed(2)} × {liters} L
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-bold block uppercase">Total Fuel Cost</span>
-                  <span className="text-xl font-black text-emerald-700 dark:text-emerald-300">₱{totalCost.toFixed(2)}</span>
+                  <span className="text-xs text-muted font-bold block ">Total Fuel Cost</span>
+                  <span className="text-xl font-sign font-extrabold text-emerald-700 dark:text-emerald-300">₱{totalCost.toFixed(2)}</span>
                 </div>
               </div>
 
@@ -499,13 +445,13 @@ export const FuelManager: React.FC<Props> = ({ initialTab = 'compare', onOpenWha
                     setIsPurchaseModalOpen(false);
                     setEditingPurchase(null);
                   }}
-                  className="px-4 py-2 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-900/20 cursor-pointer flex items-center space-x-1.5 transition-all bg-sign hover:bg-sign-dark"
+                  className="btn btn-primary"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{editingPurchase ? 'Update Purchase' : 'Save Purchase'}</span>

@@ -1,7 +1,20 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Bike, Car, Plus, Trash2, Star, Gauge, Fuel, ArrowLeft, Search, Info, CheckCircle2, BookOpen, Sparkles, Filter, Edit3 } from 'lucide-react';
-import { Flaticon } from '../common/Flaticon';
+import {
+  Bike,
+  Car,
+  Plus,
+  Trash2,
+  Star,
+  Gauge,
+  Fuel,
+  Search,
+  BookOpen,
+  Sparkles,
+  Filter,
+  Edit3,
+} from 'lucide-react';
 import { FuelCareTipsCard } from '../common/FuelCareTipsCard';
+import { PageHeader } from '../common/PageHeader';
 import { useData } from '../../context/DataContext';
 import type { FuelType, VehicleType, Vehicle } from '../../types';
 import {
@@ -333,62 +346,28 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
 
   return (
     <div className="space-y-4 pb-20 lg:pb-6">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-panel p-5 rounded-3xl shadow-xs transition-colors">
-        <div className="flex items-center space-x-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="p-2 -ml-2 rounded-full glass-btn text-slate-600 dark:text-slate-300 transition-colors cursor-pointer shrink-0"
-              title="Go Back"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-          )}
-          <div>
-            <h2 className="text-xl font-black text-slate-800 dark:text-slate-100 flex items-center space-x-2">
-              <Flaticon name="motorcycle" className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Vehicle Garage & Catalog (Mga Sakyanan)</span>
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Philippine vehicle models, version generations (V1, V2, V3), and automatic fuel cost computation
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => handleOpenNewVehicle('motorcycle')}
-          className="flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl active:scale-95 text-white text-xs font-bold shadow-md shadow-emerald-900/20 transition-all cursor-pointer self-start sm:self-auto bg-sign hover:bg-sign-dark"
-        >
-          <Flaticon name="add" className="w-4 h-4" />
-          <span>REGISTER VEHICLE</span>
+      <PageHeader title="Garage" subtitle="Your vehicles and how much fuel they use" onBack={onBack}>
+        <button type="button" onClick={() => handleOpenNewVehicle('motorcycle')} className="btn btn-primary">
+          <Plus className="size-4" strokeWidth={2.5} /> Add vehicle
         </button>
-      </div>
+      </PageHeader>
 
       {/* Mode Switcher Tabs */}
-      <div className="flex items-center space-x-2 glass-panel-subtle p-1.5 rounded-2xl max-w-md">
+      <div className="segmented max-w-md">
         <button
           onClick={() => setActiveTab('garage')}
-          className={`flex-1 flex items-center justify-center space-x-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'garage'
-              ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          aria-pressed={activeTab === 'garage'}
         >
           <Bike className="w-4 h-4" />
-          <span>My Garage ({userVehicles.length})</span>
+          <span>My vehicles ({userVehicles.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('catalog')}
-          className={`flex-1 flex items-center justify-center space-x-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'catalog'
-              ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          aria-pressed={activeTab === 'catalog'}
         >
           <BookOpen className="w-4 h-4" />
-          <span>Catalog & Fuel Economy Guide ({PHILIPPINE_VEHICLE_CATALOG.length})</span>
+          <span>Catalog ({PHILIPPINE_VEHICLE_CATALOG.length})</span>
         </button>
       </div>
 
@@ -396,20 +375,20 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
       {activeTab === 'garage' && (
         <div className="space-y-4">
           {userVehicles.length === 0 ? (
-            <div className="p-8 text-center glass-panel rounded-3xl">
+            <div className="p-8 text-center glass-panel rounded-2xl">
               <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-3">
                 <Bike className="w-6 h-6" />
               </div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">No vehicles registered yet</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">No vehicles registered yet</h3>
+              <p className="text-xs text-muted mt-1 max-w-md mx-auto">
                 Add your motorcycle, tricycle, or private car from the Philippine catalog. Its rated km/L will automatically compute your fuel costs!
               </p>
               <button
                 onClick={() => handleOpenNewVehicle('motorcycle')}
-                className="mt-4 px-4 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center space-x-1.5 cursor-pointer shadow-md shadow-emerald-900/20 bg-sign hover:bg-sign-dark"
+                className="btn btn-primary mt-4"
               >
                 <Plus className="w-4 h-4" />
-                <span>Register First Vehicle</span>
+                <span>Add your first vehicle</span>
               </button>
             </div>
           ) : (
@@ -417,7 +396,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
               {userVehicles.map(veh => (
                 <div
                   key={veh.id}
-                  className={`relative rounded-3xl glass-panel-interactive p-5 transition-all shadow-xs ${
+                  className={`relative rounded-2xl glass-panel-interactive p-5 transition-all ${
                     veh.is_default
                       ? 'border-emerald-500 dark:border-emerald-500 ring-2 ring-emerald-500/30'
                       : ''
@@ -425,12 +404,12 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center space-x-3">
-                      <div className="p-3 rounded-2xl glass-panel-subtle border border-white/60 dark:border-white/10 shrink-0">
+                      <div className="p-3 rounded-xl glass-panel-subtle border border-white/60 dark:border-white/10 shrink-0">
                         {getVehicleIcon(veh.vehicle_type)}
                       </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+                          <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
                             {veh.model ? `${veh.brand} ${veh.model}` : veh.brand}
                           </h3>
                           {veh.is_default && (
@@ -446,7 +425,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                             </span>
                           </div>
                         )}
-                        <p className="text-xs text-slate-500 dark:text-slate-400 capitalize mt-0.5">
+                        <p className="text-xs text-muted capitalize mt-0.5">
                           {veh.year} • {veh.vehicle_type === '4wheel' ? '4-Wheel Car' : veh.vehicle_type}
                         </p>
                       </div>
@@ -455,7 +434,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                     {!veh.is_default && (
                       <button
                         onClick={() => setDefaultVehicle(veh.id)}
-                        className="text-xs text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold flex items-center space-x-1 cursor-pointer"
+                        className="text-xs text-muted hover:text-emerald-600 dark:hover:text-emerald-400 font-semibold flex items-center space-x-1 cursor-pointer"
                         title="Set as Primary Vehicle"
                       >
                         <Star className="w-3.5 h-3.5" />
@@ -466,23 +445,23 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
 
                   <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/40 dark:border-white/10 text-xs">
                     <div className="p-2.5 rounded-xl glass-panel-subtle text-center">
-                      <span className="text-xs text-slate-400 uppercase font-bold flex items-center justify-center gap-1">
+                      <span className="text-xs text-muted font-bold flex items-center justify-center gap-1">
                         <Fuel className="w-3 h-3 text-blue-500" /> Fuel
                       </span>
                       <span className="font-bold text-slate-700 dark:text-slate-200 mt-0.5 block">{veh.fuel_type}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/30 text-center">
-                      <span className="text-xs text-emerald-600 dark:text-emerald-400 uppercase font-bold flex items-center justify-center gap-1">
+                      <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center gap-1">
                         <Gauge className="w-3 h-3" /> Efficiency
                       </span>
-                      <span className="font-black text-emerald-700 dark:text-emerald-300 mt-0.5 block text-xs">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 block text-xs">
                         {veh.fuel_efficiency_km_per_l} km/L
                       </span>
                     </div>
 
                     <div className="p-2.5 rounded-xl glass-panel-subtle text-center">
-                      <span className="text-xs text-slate-400 uppercase font-bold block">Plate / Body #</span>
+                      <span className="text-xs text-muted font-bold block">Plate / Body #</span>
                       <span className="font-bold text-slate-700 dark:text-slate-200 mt-0.5 block truncate">
                         {veh.plate_number || veh.toda_body_number || '—'}
                       </span>
@@ -490,7 +469,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                   </div>
 
                   {/* Auto-computation hint tag & Actions */}
-                  <div className="mt-2.5 px-3 py-1.5 rounded-xl glass-panel-subtle border border-white/40 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                  <div className="mt-2.5 px-3 py-1.5 rounded-xl glass-panel-subtle border border-white/40 dark:border-white/10 text-xs text-muted flex items-center justify-between">
                     <span className="flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-emerald-500 shrink-0" />
                       <span className="hidden sm:inline">Automatic trip fuel cost calculation enabled</span>
@@ -512,7 +491,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                             deleteVehicle(veh.id);
                           }
                         }}
-                        className="text-xs text-rose-500 hover:text-rose-700 font-bold flex items-center space-x-1 cursor-pointer transition-colors"
+                        className="text-xs text-red-500 hover:text-red-700 font-bold flex items-center space-x-1 cursor-pointer transition-colors"
                         title="Remove Vehicle"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -536,10 +515,10 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
       {activeTab === 'catalog' && (
         <div className="space-y-4">
           {/* Search and Filters Bar */}
-          <div className="p-4 rounded-3xl glass-panel shadow-xs space-y-3">
+          <div className="p-4 rounded-2xl glass-panel space-y-3">
             <div className="flex flex-col sm:flex-row gap-2.5">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                 <input
                   type="text"
                   placeholder="Search model, version (e.g. Click V2, NMAX V3, Sniper, Vios Gen 3, Barako)..."
@@ -555,8 +534,8 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                   onClick={() => setCatalogTypeFilter('all')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     catalogTypeFilter === 'all'
-                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 '
+                      : 'text-muted '
                   }`}
                 >
                   All Types
@@ -565,8 +544,8 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                   onClick={() => setCatalogTypeFilter('motorcycle')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     catalogTypeFilter === 'motorcycle'
-                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 '
+                      : 'text-muted '
                   }`}
                 >
                   Motorcycle
@@ -575,8 +554,8 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                   onClick={() => setCatalogTypeFilter('tricycle')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     catalogTypeFilter === 'tricycle'
-                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 '
+                      : 'text-muted '
                   }`}
                 >
                   Tricycle
@@ -585,8 +564,8 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                   onClick={() => setCatalogTypeFilter('4wheel')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     catalogTypeFilter === '4wheel'
-                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 shadow-xs'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'glass-btn bg-white/80 dark:bg-white/15 text-emerald-800 dark:text-emerald-300 '
+                      : 'text-muted '
                   }`}
                 >
                   4-Wheel
@@ -608,7 +587,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
               </select>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
+            <div className="flex items-center justify-between text-xs text-muted pt-1">
               <span>Showing <strong>{filteredCatalogItems.length}</strong> Philippine vehicle models & version generations</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                 Official DOE & benchmark test fuel ratings
@@ -621,25 +600,25 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
             {filteredCatalogItems.map(item => (
               <div
                 key={item.id}
-                className="rounded-3xl glass-panel-interactive p-4 shadow-xs flex flex-col justify-between transition-all"
+                className="rounded-2xl glass-panel-interactive p-4 flex flex-col justify-between transition-all"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div>
-                      <span className="text-xs font-extrabold px-2 py-0.5 rounded-full glass-panel-subtle border border-white/60 dark:border-white/10 text-slate-700 dark:text-slate-300">
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full glass-panel-subtle border border-white/60 dark:border-white/10 text-slate-700 dark:text-slate-300">
                         {item.brand} • {item.category}
                       </span>
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">
                         {item.model}
                       </h3>
                     </div>
 
                     <div className="text-right shrink-0">
                       <div className="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-right">
-                        <span className="text-xs uppercase font-bold text-emerald-600 dark:text-emerald-400 block">
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 block">
                           Fuel Economy
                         </span>
-                        <span className="text-xs font-black text-emerald-700 dark:text-emerald-300">
+                        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                           {item.fuel_efficiency_km_per_l} km/L
                         </span>
                       </div>
@@ -651,19 +630,19 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                     <span>{item.version}</span>
                   </div>
 
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">
+                  <p className="text-xs text-muted leading-relaxed mb-3">
                     {item.description}
                   </p>
                 </div>
 
                 <div className="pt-3 border-t border-white/10 dark:border-white/10 flex items-center justify-between">
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  <div className="text-xs text-muted font-medium">
                     <span>{item.fuel_type}</span> • <span>{item.years}</span>
                   </div>
 
                   <button
                     onClick={() => handleAddFromCatalog(item)}
-                    className="px-3 py-1.5 rounded-xl active:scale-95 text-white text-xs font-bold shadow-xs cursor-pointer flex items-center space-x-1 bg-sign hover:bg-sign-dark"
+                    className="btn btn-primary"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add to Garage</span>
@@ -677,15 +656,15 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
 
       {/* REGISTER / EDIT VEHICLE MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-md overflow-y-auto">
-          <div className="w-full max-w-lg glass-modal rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 overflow-y-auto">
+          <div className="w-full max-w-lg glass-modal rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-white/20 dark:border-white/10">
               <div>
-                <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                   <Edit3 className="w-4 h-4 text-emerald-500" />
-                  <span>{editingVehicleId ? 'Edit Vehicle Profile' : 'Register Vehicle to Garage'}</span>
+                  <span>{editingVehicleId ? 'Edit Vehicle Profile' : 'Add vehicle'}</span>
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-muted ">
                   {editingVehicleId
                     ? 'Update your vehicle model, generation version, plate, and fuel economy'
                     : 'Select brand, model, and version to enable automatic fuel cost computation'}
@@ -694,7 +673,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold cursor-pointer"
+                className="text-muted hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold cursor-pointer"
               >
                 ✕ Close
               </button>
@@ -712,7 +691,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                     onClick={() => handleVehicleTypeChange('motorcycle')}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 cursor-pointer transition-all ${
                       vehicleType === 'motorcycle'
-                        ? 'glass-panel border-blue-500 bg-blue-500/15 text-blue-800 dark:text-blue-300 ring-2 ring-blue-500/30'
+                        ? 'border-sign bg-sign/[.06] dark:bg-sign/15 text-sign dark:text-emerald-400'
                         : 'glass-panel-subtle border-white/20 dark:border-white/10 text-slate-700 dark:text-slate-300'
                     }`}
                   >
@@ -725,7 +704,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                     onClick={() => handleVehicleTypeChange('tricycle')}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 cursor-pointer transition-all ${
                       vehicleType === 'tricycle'
-                        ? 'glass-panel border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-300 ring-2 ring-amber-500/30'
+                        ? 'border-sign bg-sign/[.06] dark:bg-sign/15 text-sign dark:text-emerald-400'
                         : 'glass-panel-subtle border-white/20 dark:border-white/10 text-slate-700 dark:text-slate-300'
                     }`}
                   >
@@ -738,7 +717,7 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                     onClick={() => handleVehicleTypeChange('4wheel')}
                     className={`py-2 px-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 cursor-pointer transition-all ${
                       vehicleType === '4wheel'
-                        ? 'glass-panel border-blue-500 bg-blue-500/15 text-blue-800 dark:text-blue-300 ring-2 ring-blue-500/30'
+                        ? 'border-sign bg-sign/[.06] dark:bg-sign/15 text-sign dark:text-emerald-400'
                         : 'glass-panel-subtle border-white/20 dark:border-white/10 text-slate-700 dark:text-slate-300'
                     }`}
                   >
@@ -873,13 +852,13 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
 
               {/* Selected Catalog Item Card Preview */}
               {activeCatalogItem && (
-                <div className="p-3 rounded-2xl glass-panel-subtle border border-emerald-500/30 text-xs">
+                <div className="p-3 rounded-xl glass-panel-subtle border border-emerald-500/30 text-xs">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-1.5 font-bold text-emerald-800 dark:text-emerald-300">
                       <Sparkles className="w-4 h-4 text-emerald-600" />
                       <span>Benchmark Fuel Rating</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black text-xs">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-bold text-xs">
                       {activeCatalogItem.fuel_efficiency_km_per_l} km/L
                     </span>
                   </div>
@@ -958,13 +937,13 @@ export const VehicleManager: React.FC<Props> = ({ onBack }) => {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl glass-btn text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                  className="btn btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-white text-xs font-bold shadow-md cursor-pointer transition-colors bg-sign hover:bg-sign-dark"
+                  className="btn btn-primary"
                 >
                   {editingVehicleId ? 'Update Vehicle Profile' : 'Save to My Garage'}
                 </button>
