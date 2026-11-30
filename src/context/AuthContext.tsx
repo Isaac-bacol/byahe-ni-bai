@@ -73,6 +73,12 @@ function explain(error: AuthError): string {
   }
 }
 
+/** Drivers can open the app without signal. Admins cannot: their access must be checked online each time. */
+function rememberProfile(profile: UserProfile) {
+  if (profile.role === 'admin') localStorage.removeItem(PROFILE_KEY);
+  else saveToStorage(PROFILE_KEY, profile);
+}
+
 async function fetchProfile(userId: string): Promise<UserProfile | null> {
   const client = getSupabaseClient();
   if (!client) throw new Error(NOT_CONNECTED);
@@ -148,10 +154,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const showSavedProfile = () => {
       const saved = loadFromStorage<UserProfile | null>(PROFILE_KEY, null);
-      if (saved?.id === userId) {
-        setProfile(current => (current?.id === userId ? current : withRole(saved, false)));
-        setLoadError(null);
-      } else {
+      if (saved?.id !== userId) return false;
+      setProfile(current => (current?.id === userId ? current : withRole(saved, false)));
+      setLoadError(null);
+      return true;
+    };
+    const showProblem = () => {
+      if (!showSavedProfile()) {
         setLoadError('Could not load your account. Check your internet connection, then reload this page.');
       }
     };
@@ -163,17 +172,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (loaded) {
           setProfile(loaded);
           setLoadError(null);
-          saveToStorage(PROFILE_KEY, withRole(loaded, false));
+          rememberProfile(loaded);
         } else if (loaded === null) {
           setLoadError('This sign-in has no Byahe ni Bai profile. Please contact the administrator.');
         } else {
-          showSavedProfile();
+          showProblem();
         }
       } catch (error) {
         console.warn('Could not load the profile:', error);
-        if (active) showSavedProfile();
+        if (active) showProblem();
       }
     };
+    showSavedProfile(); // Right away, so a weak signal does not keep a driver waiting.
     void load();
     return () => {
       active = false;
@@ -350,7 +360,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const saved = withRole(data, isAdmin);
     setProfile(saved);
-    saveToStorage(PROFILE_KEY, withRole(saved, false));
+    rememberProfile(saved);
 
     const newEmail = updated.email?.trim().toLowerCase();
     if (newEmail && newEmail !== currentUser.email.toLowerCase()) {

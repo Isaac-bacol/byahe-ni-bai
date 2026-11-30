@@ -1,0 +1,153 @@
+# Moving to the new sign-in
+
+Only the owner runs these steps. Do them **in order**. If something looks different from this guide, **stop** before the next step.
+
+> **Do not merge this branch into `main` or push it yet.**
+> Pushing the branch can create a Vercel preview that uses the live database (step 2 fixes this).
+> Merging it into `main` on GitHub releases the new app, and nobody can sign in to it until steps 3 to 5 are done.
+> **The database is not protected until step 7 succeeds.**
+
+Never put the Supabase **secret** or **service_role** key in the app, Vercel, GitHub, a file or a chat. Only the account tool in step 5 needs it.
+
+## 1. Check and back up (no changes)
+
+1. In Supabase, open **SQL Editor** and run `supabase/checks/01_before_you_start.sql`. It changes nothing and shows no names, emails or passwords. Save the result.
+2. **Stop and get help** if:
+   - it shows an error
+   - it lists a table, view, trigger or function you do not recognise, or anything marked `VIEW` or `RUNS WITH OWNER RIGHTS`
+   - "emails used twice" is not 0
+   - "users whose ID cannot be copied" is more than 1 (the old default admin is expected)
+   - "sign-in accounts that already exist" is not 0
+3. Back up the live database. Supabase Free does not do this for you. Install the PostgreSQL command-line tools (the same version as your project, or newer). Copy the **Session pooler** connection details from **Connect** in Supabase, leave out the password, and type it when asked:
+
+   ```powershell
+   pg_dump --host=PASTE-HOST --port=5432 --username=PASTE-USER --dbname=postgres --schema=public --no-owner --format=custom --file="$HOME\byahe-backup.dump"
+   ```
+
+4. Test the backup by restoring it into a **new, empty** Supabase project, never the live one. An error saying `public` already exists is expected; stop for any other error. Compare the row counts with step 1:
+
+   ```powershell
+   pg_restore --host=PASTE-TEST-HOST --port=5432 --username=PASTE-TEST-USER --dbname=postgres --no-owner --no-privileges "$HOME\byahe-backup.dump"
+   ```
+
+5. The backup **contains the old passwords**. Keep it in an encrypted place (such as a password-protected 7-Zip file using AES-256), then remove the unprotected copy. **Delete the test project now** because it holds real data. Plan to delete the backup after 30 days.
+
+## 2. Practise with made-up data
+
+1. Create a separate, empty practice project. **Do not use real data.** Supabase Free allows two active projects, so delete the step 1 test project first.
+2. In Vercel, open **Settings > Environment Variables**. For **Preview only**, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the practice project's URL and publishable key. Do this **before pushing the branch**. Do not change Production.
+3. Set up the old database in the practice project. This command saves the old file; run its contents **only in the practice project**, because it has the old open rules:
+
+   ```powershell
+   git show 079f33f:supabase/schema.sql | Set-Content -Encoding utf8 "$HOME\byahe-old-schema.sql"
+   ```
+
+4. Add a few made-up drivers with a version 4 UUID for each ID. Use inboxes you control, and give one driver a made-up `@bohol.ph` email.
+5. Practise steps 3 to 7 there with a Preview release, then both rollback paths below. Check that:
+   - signing up, confirming an email, resetting a password, changing an email and signing out work on a phone and a computer
+   - a copied driver can reset their password, and still sees their old records
+   - **signing up with a copied driver's email does not change that account or let the new person in**
+   - Driver A cannot see or change Driver B's records, even through live updates. Live "deleted" messages may include a record ID, but must not include its details
+   - an admin can see all records but cannot change drivers' records
+   - records saved without a connection upload after reconnecting
+6. **Do not continue until every check passes.** Then delete the practice project's data, but leave Vercel Preview pointing at it.
+
+## 3. Set up email and sign-in (live project)
+
+In Supabase, open **Authentication**:
+
+1. **Custom SMTP:** add your email service. Without this, Supabase only emails your project team, and very few messages an hour.
+2. **Email sign-in:** on. **Confirm email: ON. Never turn it off:** that could let a stranger take over a copied account. **Secure email change:** on.
+3. Turn off phone, anonymous and any other sign-in methods.
+4. Set the minimum password length to **8**. Leave "Secure password change" and "Require current password" off: the profile page does not support them yet.
+5. **Site URL:** your live address. **Redirect URLs:** add only your live driver address (`https://YOUR-SITE/`) and the admin addresses you use (`https://YOUR-SITE/admin.html`, and `https://YOUR-SITE/admin` if it works). Put preview addresses only in the practice project.
+6. Set the email sending limits (in Supabase and your email service) high enough for every driver to reset their password.
+7. Test that email works with an address **outside** your Supabase team. Use an inbox you control that **no driver uses**.
+
+## 4. First database update (live)
+
+In **SQL Editor**, run `supabase/migrations/20261130_01_auth_prepare.sql`. It only adds things, so the old app keeps working. **The database is still open.**
+
+Create and test an ordinary account with an email that is not used in the app. Use **Authentication > Users > Add user**, and check that the new person appears in the `users` table.
+
+## 5. Prepare the accounts (live)
+
+1. **Create your admin account:** use **Add user** with an email that is not already used in the app and a strong, new password. Choose **Auto Confirm User** for your own admin account only, **never for drivers**.
+2. Open `supabase/admin/add_admin.sql`, put your admin email between the quotes, and run it in SQL Editor. Do not save your email in the project file.
+3. **Review every email in the `users` table.** Anyone could change them before now, so compare them with details you trust, such as older messages. Ask drivers about anything unusual, outside the app. **Do not copy an account with an email you do not trust.** Never trust an old "admin" label either.
+4. In the project folder, check the accounts. This changes nothing:
+
+   ```powershell
+   node scripts/accounts.ts
+   ```
+
+   It asks for the project URL and secret key. The key stays hidden and is not saved. **Check that it is the live project.** Fix every problem it lists before continuing.
+5. Copy the accounts. Old passwords are not copied, and no emails are sent:
+
+   ```powershell
+   node scripts/accounts.ts copy
+   ```
+
+6. The tool also lists the IDs of drivers who need a real email. **Confirm who each driver is outside the app** (a matching name is not enough), then run this for their account ID:
+
+   ```powershell
+   node scripts/accounts.ts set-email
+   ```
+
+   It works only for accounts that have not been used. If it stops, get help instead of going around it.
+7. Tell drivers the date, that they will need to set a **new password** with "Forgot password?", and that they must sign in with their email. Ask them **not to clear their browser data**, and to open the new app on every phone they used. **They must wait until the new app is live before resetting their password.**
+
+## 6. Release the new app at a quiet time (live)
+
+1. Make sure your admin password works and you have the Vercel and Supabase pages open. Run the account **check** and **copy** again to include anyone new.
+2. Merge the branch into `main` and push it. Wait for Vercel to finish the **Production** release.
+3. Straight away, test:
+   - **admin:** sign in at `admin.html`; a wrong password and an empty form must not work
+   - **driver:** use a driver who agreed to help. They reset their password, sign in and see their old records
+   - **new account:** sign up, confirm the email and sign in
+   - **password reset:** works for both admin and driver, and returns to the right page
+4. **If any test fails, do not run step 7.** Follow "Before the lock" below. The old security problems remain until this is fixed.
+
+## 7. Lock the database (live, straight after the tests pass)
+
+1. Run the account **check** again. It must show **0 to copy** and **0 problems**. If someone new joined through the old app, run **copy** first, then the check again.
+2. In SQL Editor, run `supabase/migrations/20261130_02_auth_lock.sql`. If it says **Stopped**, nothing changed. If it stays locked or shows another error, run `rollback;` before trying again. Fix the cause and repeat these two steps. **Do not edit the file to skip a check.**
+3. Run `supabase/checks/01_before_you_start.sql` again:
+   - every table must say `row rules on`
+   - no `users.password` column, and no old "Allow public..." rules
+   - only stations and prices may have `using true` (for reading)
+   - record counts must match, apart from any new activity
+4. Check that a visitor cannot read private data. Use your **publishable** key, never the secret one. Each line must show **False**. If any shows **True**, keep the app closed to drivers and get help right away:
+
+   ```powershell
+   $url = "PASTE-PROJECT-URL"; $key = "PASTE-PUBLISHABLE-KEY"; foreach ($table in "users","vehicles","trips","allowances","fuel_purchases","admin_members") { try { $null = Invoke-RestMethod "$url/rest/v1/${table}?select=*&limit=1" -Headers @{ apikey = $key }; "$table readable: True" } catch { if (401, 403 -contains [int]$_.Exception.Response.StatusCode) { "$table readable: False" } else { "$table - CHECK FAILED: $($_.Exception.Message)" } } }
+   ```
+
+   `CHECK FAILED` is **not** a pass. Fix the URL, key or connection, then try again.
+5. Repeat the admin and driver tests from step 6. Check that the driver can add a trip and sees only their own records.
+
+## 8. Afterwards
+
+- Ask drivers to refresh any open app pages. Old pages may save only on that device until then. The new app uploads those records when the same driver signs in. **Allowances always stay on the device.**
+- If a driver sees "saved only on this device", they should stay connected and press **Try again**. They must not clear their browser data.
+- Help drivers with no working email (step 5.6). If the app asks whether older records are theirs, they should say **Yes** only if they made them. **No** keeps the records on that phone, out of view.
+- The old default admin cannot sign in. Keep its row, as it may own records. **Never use the old passkeys or default password again.** They stay in Git history, so change them anywhere else they were used.
+- Anyone who used their old password elsewhere should change it there too.
+- Check the Supabase logs for problems. They may not show whether data was misused before the lock; if you suspect it was, get advice about telling the people affected.
+- Replace the secret key if it was ever pasted somewhere unsafe.
+- Delete the backup on its planned date.
+- Run `npm test` before any later change to the database rules.
+
+## If something goes wrong
+
+**Before the lock (step 7 has not succeeded)**
+1. In Vercel, use **Instant Rollback** to go back to the old app. Do not release the new app again until it is fixed.
+2. Tell drivers to wait. Any new-account test data can stay; new passwords do not work in the old app.
+3. You can leave the first database update in place. To undo it, run `supabase/rollback/01_undo_prepare.sql` **after** going back to the old app. It keeps all driver records and copied accounts, but removes the admin list, so do steps 4 and 5 again before another release.
+4. Accounts created in the new app have no old password, **so the old app can open them without one**. Remove your test accounts, and fix the new app as soon as possible.
+
+**After the lock (step 7 succeeded)**
+1. **Never go back to the old app or the open rules, and never restore the old passwords.** There is no file to undo the lock, on purpose.
+2. Keep the database locked. Use the last working version of the **new** app, or fix it and release it again. If needed, show a maintenance notice while you do.
+3. If someone cannot sign in, fix their email or password reset. If no admin can sign in, use the Supabase dashboard to create and confirm a replacement, then run `add_admin.sql`.
+4. If records are missing, stop changing them and get help. **Never restore the whole backup over the live database:** it has the old passwords and open rules. Restore it into a separate private project and copy back only the missing records. Then delete that project.
