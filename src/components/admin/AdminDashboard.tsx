@@ -21,14 +21,9 @@ import { useData } from '../../context/DataContext';
 import type { FuelPriceRecord, FuelType } from '../../types';
 import { PriceComparisonView } from '../fuel/PriceComparisonView';
 import { syncFuelPriceFeed } from '../../lib/fuelPriceSync';
-import { SEED_FUEL_PURCHASES, SEED_USERS } from '../../lib/storage';
 
 const FEED_NAME = 'FuelPrice PH (www.fuelprice.ph)';
 const REGULAR_ESTIMATE = 'Estimate: gasoline minus ₱1.50';
-
-// Built into the app, not registered by anyone. The built-in admin account is a real sign-in.
-const SAMPLE_USER_IDS = new Set(SEED_USERS.filter(u => u.role !== 'admin').map(u => u.id));
-const SAMPLE_RECEIPT_IDS = new Set(SEED_FUEL_PURCHASES.map(f => f.id));
 
 const priceText = (record?: FuelPriceRecord) => (record ? `₱${record.price_per_liter.toFixed(2)}` : 'No price');
 
@@ -90,7 +85,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
   const tricycleCount = allUsers.filter(u => u.user_type === 'tricycle').length;
   const adminCount = allUsers.filter(u => u.user_type === 'admin').length;
 
-  const sampleCount = allUsers.filter(u => SAMPLE_USER_IDS.has(u.id)).length;
   const priceFor = (fuel: FuelType) => fuelPrices.find(p => p.fuel_type === fuel);
 
   const handleOpenUpdateModal = (fuel: FuelType) => {
@@ -165,7 +159,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
       <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          ['Accounts', String(allUsers.length), `${motoristCount} motorists, ${habalCount + tricycleCount} drivers${sampleCount ? `. Includes ${sampleCount} sample ${sampleCount === 1 ? 'account' : 'accounts'}` : ''}`],
+          ['Accounts', String(allUsers.length), `${motoristCount} motorists, ${habalCount + tricycleCount} drivers`],
           ['Trips recorded', String(trips.length), 'All users'],
           ['Gasoline', priceText(priceFor('Gasoline')), `Per liter. ${priceSource(priceFor('Gasoline'))}, ${priceDate(priceFor('Gasoline'))}`],
           ['Database', supabaseConnected ? 'Connected' : isSyncing ? 'Checking' : 'Offline', supabaseConnected ? 'Supabase' : 'Saving on this device only'],
@@ -362,7 +356,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                         {u.municipality}, Bohol
                       </span>
                     </div>
-                    {SAMPLE_USER_IDS.has(u.id) && <span className="shrink-0 font-semibold">Sample account</span>}
                   </div>
                 </div>
               ))}
@@ -651,7 +644,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
                 <span className="text-xs font-bold text-muted block mb-0.5">Total Users</span>
                 <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{allUsers.length}</span>
-                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">{sampleCount ? `Includes ${sampleCount} sample` : 'Accounts'}</span>
+                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">Accounts</span>
               </div>
 
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
@@ -662,8 +655,8 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
                 <span className="text-xs font-bold text-muted block mb-0.5">Fuel Receipts</span>
-                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{fuelPurchases.filter(f => !SAMPLE_RECEIPT_IDS.has(f.id)).length}</span>
-                <span className="text-xs text-amber-600 dark:text-amber-400 block mt-0.5">Without samples</span>
+                <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{fuelPurchases.length}</span>
+                <span className="text-xs text-amber-600 dark:text-amber-400 block mt-0.5">All drivers</span>
               </div>
 
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
@@ -683,23 +676,23 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                 </div>
                 <div>
                   <h4 className="text-base font-semibold text-red-700 dark:text-red-400">
-                    Danger Zone: Reset Demo Records
+                    Reset Stations and Prices
                   </h4>
                   <p className="text-xs text-muted dark:text-slate-300 mt-0.5 max-w-xl leading-relaxed">
-                    Clears the trips saved on this device and replaces its accounts, vehicles, allowances, fuel receipts, stations and fuel prices with the app's built-in data, including samples. It can't be undone.
+                    Puts back the app's built-in stations and fuel prices on this device. Accounts and drivers' records are not affected. If the database has stations or prices, the next sync brings those back.
                   </p>
                 </div>
               </div>
 
               <button
                 onClick={() => {
-                  if (confirm('Clear the trips saved on this device, and replace its accounts, vehicles, allowances, fuel receipts, stations and fuel prices with built-in data, including samples? This can\'t be undone.')) {
+                  if (confirm('Put back the built-in stations and fuel prices on this device? Accounts and records are not affected.')) {
                     resetDataToDemo();
                   }
                 }}
                 className="btn btn-danger self-start sm:self-center shrink-0"
               >
-                Reset Demo Data
+                Reset Stations and Prices
               </button>
             </div>
           </div>
