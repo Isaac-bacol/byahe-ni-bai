@@ -1,27 +1,15 @@
 import { jsPDF } from 'jspdf';
-import type { Trip, UserProfile } from '../types';
+import type { UserProfile } from '../types';
+import { formatLine, localDateTime, type Report, type ReportPeriod } from './report';
 
 export interface ReportPdfData {
   periodLabel: string;
-  period: 'daily' | 'weekly' | 'monthly';
+  period: ReportPeriod;
   user: UserProfile;
-  tripCount: number;
-  distanceKm: number;
-  fuelCost: number;
-  allowanceBudget: number;
-  allowanceRemaining: number;
-  fares: number;
-  totalExpenses: number;
-  netEarnings: number;
-  avgFuelPerTrip: number;
-  avgDistance: number;
-  fuelEfficiency: number;
-  trips: Trip[];
+  report: Report;
 }
 
-const formatCurrency = (val: number): string => {
-  return `PHP ${Math.round(val).toLocaleString('en-US')}`;
-};
+const PESO = 'PHP '; // the built-in PDF fonts have no peso sign
 
 async function loadLogoDataUrl(): Promise<string | null> {
   try {
@@ -40,6 +28,7 @@ async function loadLogoDataUrl(): Promise<string | null> {
 }
 
 export async function exportReportToPdf(data: ReportPdfData): Promise<void> {
+  const { report } = data;
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -92,6 +81,7 @@ export async function exportReportToPdf(data: ReportPdfData): Promise<void> {
     day: 'numeric',
   });
   doc.text(`Generated: ${todayStr}`, pageWidth - marginX, 16, { align: 'right' });
+  doc.text(report.range, pageWidth - marginX, 21, { align: 'right' });
 
   // Divider Line
   doc.setDrawColor(226, 232, 240); // Slate 200
@@ -104,33 +94,14 @@ export async function exportReportToPdf(data: ReportPdfData): Promise<void> {
   const cardGap = 3.5;
   const cardWidth = (contentWidth - cardGap * 3) / 4; // ~42.8mm
 
-  const metrics = [
-    {
-      label: 'TRIPS COMPLETED',
-      value: `${data.tripCount}`,
-      color: [2, 132, 199] as [number, number, number], // Sky
-    },
-    {
-      label: 'TOTAL DISTANCE',
-      value: `${data.distanceKm} km`,
-      color: [13, 148, 136] as [number, number, number], // Teal
-    },
-    {
-      label: 'FUEL SPENDING',
-      value: formatCurrency(data.fuelCost),
-      color: [217, 119, 6] as [number, number, number], // Amber
-    },
-    {
-      label: data.user.user_type === 'motorist' ? 'REMAINING ALLOWANCE' : 'NET TAKE-HOME',
-      value:
-        data.user.user_type === 'motorist'
-          ? formatCurrency(data.allowanceRemaining)
-          : formatCurrency(data.netEarnings),
-      color: [5, 150, 105] as [number, number, number], // Emerald
-    },
+  const colors: [number, number, number][] = [
+    [2, 132, 199], // Sky
+    [13, 148, 136], // Teal
+    [217, 119, 6], // Amber
+    [5, 150, 105], // Emerald
   ];
 
-  metrics.forEach((m, idx) => {
+  report.cards.forEach((card, idx) => {
     const x = marginX + idx * (cardWidth + cardGap);
 
     // Card background
@@ -141,170 +112,92 @@ export async function exportReportToPdf(data: ReportPdfData): Promise<void> {
     // Label
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.5);
-    doc.setTextColor(m.color[0], m.color[1], m.color[2]);
-    doc.text(m.label, x + cardWidth / 2, cardY + 6, { align: 'center' });
+    doc.setTextColor(...colors[idx]);
+    doc.text(card.label.toUpperCase(), x + cardWidth / 2, cardY + 6, { align: 'center' });
 
     // Value
     doc.setFontSize(11);
     doc.setTextColor(15, 23, 42);
-    doc.text(m.value, x + cardWidth / 2, cardY + 14.5, { align: 'center' });
+    doc.text(formatLine(card, PESO), x + cardWidth / 2, cardY + 14.5, { align: 'center' });
   });
 
-  // 4. Role Financial Breakdown Panel
+  // 4. Detail panels
   let currentY = 58;
-  doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(marginX, currentY, contentWidth, 30, 2.5, 2.5, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(15, 23, 42);
-
-  const panelTitle =
-    data.user.user_type === 'motorist'
-      ? 'MOTORIST ALLOWANCE SUMMARY'
-      : 'DRIVER REVENUE & OPERATING TALLY';
-  doc.text(panelTitle, marginX + 4, currentY + 6);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-
-  if (data.user.user_type === 'motorist') {
-    // Row 1
-    doc.text('Total Allowance Budget', marginX + 4, currentY + 13);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    doc.text(formatCurrency(data.allowanceBudget), pageWidth - marginX - 4, currentY + 13, {
-      align: 'right',
-    });
-
-    // Row 2
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    doc.text('Total Fuel & Commute Spent', marginX + 4, currentY + 19);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(225, 29, 72); // Rose
-    doc.text(formatCurrency(data.fuelCost), pageWidth - marginX - 4, currentY + 19, {
-      align: 'right',
-    });
-
-    // Divider
-    doc.setDrawColor(226, 232, 240);
-    doc.line(marginX + 4, currentY + 22, pageWidth - marginX - 4, currentY + 22);
-
-    // Row 3
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(5, 150, 105); // Emerald
-    doc.text('Remaining Budget Balance', marginX + 4, currentY + 27);
-    doc.text(formatCurrency(data.allowanceRemaining), pageWidth - marginX - 4, currentY + 27, {
-      align: 'right',
-    });
-  } else {
-    // Driver rows
-    doc.text('Gross Passenger Fares Collected', marginX + 4, currentY + 13);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(15, 23, 42);
-    doc.text(formatCurrency(data.fares), pageWidth - marginX - 4, currentY + 13, {
-      align: 'right',
-    });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
-    doc.text('Fuel & Operating Deductions', marginX + 4, currentY + 19);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(225, 29, 72);
-    doc.text(`- ${formatCurrency(data.totalExpenses)}`, pageWidth - marginX - 4, currentY + 19, {
-      align: 'right',
-    });
-
-    doc.setDrawColor(226, 232, 240);
-    doc.line(marginX + 4, currentY + 22, pageWidth - marginX - 4, currentY + 22);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(5, 150, 105);
-    doc.text('Net Driver Earnings', marginX + 4, currentY + 27);
-    doc.text(formatCurrency(data.netEarnings), pageWidth - marginX - 4, currentY + 27, {
-      align: 'right',
-    });
-  }
-
-  // 5. Operational Analytics Cards
-  currentY = 92;
-  const statCardWidth = (contentWidth - 6) / 3;
-
-  const statCards = [
-    {
-      label: 'Average Fuel Cost / Trip',
-      val: `PHP ${data.avgFuelPerTrip} / trip`,
-    },
-    {
-      label: 'Average Trip Distance',
-      val: `${data.avgDistance.toFixed(1)} km`,
-    },
-    {
-      label: 'Fuel Efficiency Average',
-      val: `~${data.fuelEfficiency.toFixed(1)} km/L`,
-    },
-  ];
-
-  statCards.forEach((sc, i) => {
-    const x = marginX + i * (statCardWidth + 3);
+  for (const section of report.sections) {
+    const height = 9 + section.lines.length * 5.5 + (section.note ? 4.5 : 0);
     doc.setFillColor(248, 250, 252);
     doc.setDrawColor(226, 232, 240);
-    doc.roundedRect(x, currentY, statCardWidth, 16, 2, 2, 'FD');
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
-    doc.text(sc.label, x + 3.5, currentY + 5.5);
+    doc.roundedRect(marginX, currentY, contentWidth, height, 2.5, 2.5, 'FD');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
+    doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(sc.val, x + 3.5, currentY + 12);
-  });
+    doc.text(section.title.toUpperCase(), marginX + 4, currentY + 6);
 
-  // 6. Detailed Trip Log Table
-  currentY = 113;
+    let lineY = currentY + 12;
+    doc.setFontSize(8);
+    for (const line of section.lines) {
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      doc.text(line.label, marginX + 4, lineY);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(formatLine(line, PESO), pageWidth - marginX - 4, lineY, { align: 'right' });
+      lineY += 5.5;
+    }
+
+    if (section.note) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(100, 116, 139);
+      doc.text(section.note, marginX + 4, lineY);
+    }
+    currentY += height + 3;
+  }
+
+  // 5. Trip log
+  currentY += 4;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
   doc.text('TRIP LOG & ROUTE DETAILS', marginX, currentY);
 
   currentY += 3;
-  // Table Header
-  doc.setFillColor(241, 245, 249); // Slate 100
-  doc.rect(marginX, currentY, contentWidth, 7, 'F');
+  const drawTableHeader = () => {
+    doc.setFillColor(241, 245, 249); // Slate 100
+    doc.rect(marginX, currentY, contentWidth, 7, 'F');
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(51, 65, 85);
-  doc.text('DATE', marginX + 3, currentY + 4.8);
-  doc.text('ROUTE (ORIGIN -> DESTINATION)', marginX + 28, currentY + 4.8);
-  doc.text('DISTANCE', marginX + 115, currentY + 4.8, { align: 'right' });
-  doc.text('FUEL COST', marginX + 145, currentY + 4.8, { align: 'right' });
-  doc.text(
-    data.user.user_type === 'motorist' ? 'PURPOSE' : 'FARE / BOUNDARY',
-    pageWidth - marginX - 3,
-    currentY + 4.8,
-    { align: 'right' }
-  );
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(51, 65, 85);
+    doc.text('DATE', marginX + 3, currentY + 4.8);
+    doc.text('ROUTE (ORIGIN -> DESTINATION)', marginX + 28, currentY + 4.8);
+    doc.text('DISTANCE', marginX + 115, currentY + 4.8, { align: 'right' });
+    doc.text('TRIP FUEL', marginX + 145, currentY + 4.8, { align: 'right' });
+    doc.text(
+      data.user.user_type === 'motorist' ? 'PURPOSE' : 'FARE',
+      pageWidth - marginX - 3,
+      currentY + 4.8,
+      { align: 'right' }
+    );
+    currentY += 7;
+  };
+  drawTableHeader();
 
-  currentY += 7;
-
-  // Table rows (up to 18 trips fit on page 1)
-  const tripsToPrint = data.trips.slice(0, 18);
-
-  if (tripsToPrint.length === 0) {
+  if (report.trips.length === 0) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(148, 163, 184);
     doc.text('No recorded trips found for this report period.', marginX + 3, currentY + 7);
     currentY += 14;
   } else {
-    doc.setFontSize(7.5);
-    tripsToPrint.forEach((t, index) => {
+    report.trips.forEach((t, index) => {
+      if (currentY + 6.2 > 279) {
+        doc.addPage();
+        currentY = 14;
+        drawTableHeader();
+      }
+
       // Alternate row shading
       if (index % 2 === 1) {
         doc.setFillColor(248, 250, 252);
@@ -314,25 +207,24 @@ export async function exportReportToPdf(data: ReportPdfData): Promise<void> {
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(51, 65, 85);
 
-      const dateStr = t.date ? t.date.slice(0, 10) : '-';
-      doc.text(dateStr, marginX + 3, currentY + 4.4);
+      doc.text(localDateTime(t.date), marginX + 3, currentY + 4.4);
 
-      const routeStr = `${t.origin || 'Bohol'} -> ${t.destination || 'Destination'}`;
+      const routeStr = `${t.origin || '-'} -> ${t.destination || '-'}`;
       const truncatedRoute = routeStr.length > 42 ? `${routeStr.slice(0, 39)}...` : routeStr;
       doc.text(truncatedRoute, marginX + 28, currentY + 4.4);
 
-      doc.text(`${(t.distance_km || 0).toFixed(1)} km`, marginX + 115, currentY + 4.4, {
+      doc.text(formatLine({ label: '', value: Number(t.distance_km) || 0, unit: 'km' }, PESO), marginX + 115, currentY + 4.4, {
         align: 'right',
       });
 
-      doc.text(`PHP ${(t.fuel_cost || 0).toFixed(0)}`, marginX + 145, currentY + 4.4, {
+      doc.text(formatLine({ label: '', value: Number(t.fuel_cost) || 0, unit: 'peso' }, PESO), marginX + 145, currentY + 4.4, {
         align: 'right',
       });
 
       const lastCol =
         data.user.user_type === 'motorist'
-          ? (t.purpose || 'Commute')
-          : `PHP ${(t.fare || 0).toFixed(0)}`;
+          ? (t.purpose || '-')
+          : formatLine({ label: '', value: Number(t.fare) || 0, unit: 'peso' }, PESO);
       doc.setFont('helvetica', 'bold');
       doc.text(lastCol, pageWidth - marginX - 3, currentY + 4.4, { align: 'right' });
 
@@ -340,19 +232,23 @@ export async function exportReportToPdf(data: ReportPdfData): Promise<void> {
     });
   }
 
-  // 7. Footer
-  doc.setDrawColor(226, 232, 240);
-  doc.line(marginX, 282, pageWidth - marginX, 282);
+  // 6. Footer on every page
+  const pageCount = doc.getNumberOfPages();
+  for (let page = 1; page <= pageCount; page++) {
+    doc.setPage(page);
+    doc.setDrawColor(226, 232, 240);
+    doc.line(marginX, 282, pageWidth - marginX, 282);
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(148, 163, 184);
-  doc.text(
-    'Byahe ni Bai • Provincial Transport & Fuel Tracking System • Bohol, Philippines',
-    marginX,
-    287
-  );
-  doc.text('Page 1 of 1', pageWidth - marginX, 287, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(148, 163, 184);
+    doc.text(
+      'Byahe ni Bai • Provincial Transport & Fuel Tracking System • Bohol, Philippines',
+      marginX,
+      287
+    );
+    doc.text(`Page ${page} of ${pageCount}`, pageWidth - marginX, 287, { align: 'right' });
+  }
 
   // Save PDF
   const filename = `Byahe_ni_Bai_${data.period}_Report_${data.user.name.replace(/\s+/g, '_')}_${todayStr.replace(/\s+/g, '_')}.pdf`;

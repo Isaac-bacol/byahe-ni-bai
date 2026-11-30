@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   Download,
   Printer,
-  Fuel,
   FileSpreadsheet,
   FileText,
   X,
@@ -12,83 +11,50 @@ import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { buildBrandedReportXlsx } from '../../lib/xlsxExport';
 import { exportReportToPdf } from '../../lib/pdfReportExport';
+import { buildReport, formatLine, labelWithUnit, localDateTime, localDay, summaryLines, type ReportPeriod } from '../../lib/report';
 
 interface Props {
   onBack?: () => void;
 }
 
 export const ReportsView: React.FC<Props> = ({ onBack }) => {
-  const { userType, currentUser } = useAuth();
-  const { userTrips, userFuelPurchases, financialSummary } = useData();
+  const { currentUser } = useAuth();
+  const { userTrips, userFuelPurchases, financialSummary, allowances } = useData();
 
-  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily');
+  const [period, setPeriod] = useState<ReportPeriod>('daily');
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
-  // Filter trips and purchases by selected period
-  const filteredData = useMemo(() => {
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-
-    // Filter logic
-    let periodTrips = userTrips;
-    let periodPurchases = userFuelPurchases;
-
-    if (period === 'daily') {
-      periodTrips = userTrips.filter(t => t.date.startsWith(todayStr));
-      periodPurchases = userFuelPurchases.filter(f => f.date.startsWith(todayStr));
-      // Fallback to sample if empty today
-      if (periodTrips.length === 0) periodTrips = userTrips.slice(0, 4);
-    } else if (period === 'weekly') {
-      const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      periodTrips = userTrips.filter(t => new Date(t.date) >= oneWeekAgo);
-      periodPurchases = userFuelPurchases.filter(f => new Date(f.date) >= oneWeekAgo);
-      if (periodTrips.length === 0) periodTrips = userTrips;
-    } else {
-      // monthly
-      periodTrips = userTrips;
-      periodPurchases = userFuelPurchases;
-    }
-
-    const tripCount = periodTrips.length;
-    const distanceKm = Math.round(periodTrips.reduce((acc, t) => acc + (t.distance_km || 0), 0) * 10) / 10;
-    const fuelCost = periodTrips.reduce((acc, t) => acc + (t.fuel_cost || 0), 0) +
-      periodPurchases.reduce((acc, f) => acc + (f.total_cost || 0), 0);
-
-    const fares = periodTrips.reduce((acc, t) => acc + (t.fare || 0), 0);
-    const boundary = periodTrips.reduce((acc, t) => acc + (t.boundary_cost || 0), 0);
-    const otherExp = periodTrips.reduce((acc, t) => acc + (t.other_expenses || 0), 0);
-    const totalExpenses = fuelCost + boundary + otherExp;
-    const netEarnings = fares - totalExpenses;
-
-    const avgFuelPerTrip = tripCount > 0 ? Math.round(fuelCost / tripCount) : 0;
-
-    return {
-      tripCount,
-      distanceKm,
-      fuelCost,
-      fares,
-      boundary,
-      otherExp,
-      totalExpenses,
-      netEarnings,
-      avgFuelPerTrip,
-      trips: periodTrips,
-      purchases: periodPurchases
-    };
-  }, [period, userTrips, userFuelPurchases]);
-
   if (!currentUser) return null;
 
-  const formatPHP = (val: number) => {
-    return new Intl.NumberFormat('en-PH', {
-      style: 'currency',
-      currency: 'PHP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(val);
-  };
+  // Not memoised, so the first render after midnight uses the new day.
+  const now = new Date();
+  const report = buildReport({
+    period,
+    trips: userTrips,
+    purchases: userFuelPurchases,
+    userType: currentUser.user_type,
+    allowance: {
+      budget: financialSummary.allowanceBudget,
+      used: financialSummary.allowanceUsed,
+      remaining: financialSummary.allowanceRemaining,
+      isDefault: !allowances.some(a => a.user_id === currentUser.id),
+    },
+    now,
+  });
+  const summary = summaryLines(report);
+  const tripRows = report.trips.map(t => ({
+    date: localDateTime(t.date),
+    origin: t.origin,
+    destination: t.destination,
+    distance_km: Number(t.distance_km) || 0,
+    vehicle_name: t.vehicle_name || '',
+    purpose: t.purpose || '',
+    fuel_cost: Number(t.fuel_cost) || 0,
+    fare: Number(t.fare) || 0,
+    net_amount: Number(t.net_amount) || 0,
+  }));
 
   const periodLabel =
     period === 'daily'
@@ -106,25 +72,29 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
       [csvCell('BYAHE NI BAI — BOHOL TRANSPORT REPORT')],
       [
         csvCell(periodLabel),
-        csvCell(`Driver: ${currentUser.name}`),
+        csvCell(report.range),
+        csvCell(`Account: ${currentUser.name}`),
         csvCell(`Role: ${currentUser.user_type.replace('_', ' ').toUpperCase()}`),
         csvCell(`LGU: ${currentUser.municipality}, Bohol`),
         csvCell(`Generated: ${generatedAt}`),
       ],
       [],
+      [csvCell('Summary'), csvCell('Value')],
+      ...summary.map(line => [csvCell(labelWithUnit(line)), line.value]),
+      [],
     ];
 
-    const headers = ['Date', 'Origin', 'Destination', 'Distance (km)', 'Vehicle', 'Purpose', 'Fuel (PHP)', 'Fare (PHP)', 'Net (PHP)'];
-    const rows = filteredData.trips.map(t => [
+    const headers = ['Date', 'Origin', 'Destination', 'Distance (km)', 'Vehicle', 'Purpose', 'Trip fuel (PHP)', 'Fare (PHP)', 'Trip net (PHP)'];
+    const rows = tripRows.map(t => [
       csvCell(t.date),
       csvCell(t.origin),
       csvCell(t.destination),
-      t.distance_km || 0,
-      csvCell(t.vehicle_name || ''),
-      csvCell(t.purpose || ''),
-      t.fuel_cost || 0,
-      t.fare || 0,
-      t.net_amount || 0,
+      t.distance_km,
+      csvCell(t.vehicle_name),
+      csvCell(t.purpose),
+      t.fuel_cost,
+      t.fare,
+      t.net_amount,
     ]);
 
     const csvString =
@@ -137,7 +107,7 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Byahe_ni_Bai_Report_${period}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `Byahe_ni_Bai_Report_${period}_${localDay(now)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -164,22 +134,9 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
         roleLabel: currentUser.user_type.replace('_', ' ').toUpperCase(),
         municipality: currentUser.municipality || 'Tagbilaran City',
         generatedAt: new Date().toLocaleDateString('en-PH'),
-        tripCount: filteredData.tripCount,
-        distanceKm: filteredData.distanceKm,
-        fuelCost: filteredData.fuelCost,
-        fares: filteredData.fares,
-        netEarnings: userType === 'motorist' ? financialSummary.allowanceRemaining : filteredData.netEarnings,
-        trips: filteredData.trips.map(t => ({
-          date: t.date,
-          origin: t.origin,
-          destination: t.destination,
-          distance_km: Number(t.distance_km) || 0,
-          vehicle_name: t.vehicle_name || '',
-          purpose: t.purpose || '',
-          fuel_cost: Number(t.fuel_cost) || 0,
-          fare: Number(t.fare) || 0,
-          net_amount: Number(t.net_amount) || 0,
-        })),
+        range: report.range,
+        summary,
+        trips: tripRows,
         logoBytes,
       });
 
@@ -190,7 +147,7 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Byahe_ni_Bai_Report_${period}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.download = `Byahe_ni_Bai_Report_${period}_${localDay(now)}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -207,18 +164,7 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
         periodLabel,
         period,
         user: currentUser,
-        tripCount: filteredData.tripCount,
-        distanceKm: filteredData.distanceKm,
-        fuelCost: filteredData.fuelCost,
-        allowanceBudget: financialSummary.allowanceBudget,
-        allowanceRemaining: financialSummary.allowanceRemaining,
-        fares: filteredData.fares,
-        totalExpenses: filteredData.totalExpenses,
-        netEarnings: filteredData.netEarnings,
-        avgFuelPerTrip: filteredData.avgFuelPerTrip,
-        avgDistance: filteredData.tripCount > 0 ? filteredData.distanceKm / filteredData.tripCount : 0,
-        fuelEfficiency: 38.5,
-        trips: filteredData.trips,
+        report,
       });
     } catch (err) {
       console.error('Failed to export PDF report:', err);
@@ -293,107 +239,34 @@ export const ReportsView: React.FC<Props> = ({ onBack }) => {
             </div>
           </div>
           <div className="text-right text-xs text-muted ">
-            <span>Generated: {new Date().toLocaleDateString('en-PH')}</span>
+            <span className="block font-semibold">{report.range}</span>
+            <span>Generated: {now.toLocaleDateString('en-PH')}</span>
           </div>
         </div>
 
-        {/* Key Summary Cards matching prompt format */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-4 rounded-xl glass-panel-subtle text-center">
-            <span className="text-sm text-muted block">Trips Completed</span>
-            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">{filteredData.tripCount}</span>
-          </div>
-
-          <div className="p-4 rounded-xl glass-panel-subtle text-center">
-            <span className="text-sm text-muted block">Total Distance</span>
-            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">{filteredData.distanceKm} km</span>
-          </div>
-
-          <div className="p-4 rounded-xl glass-panel-subtle text-center">
-            <span className="text-sm text-muted block">Fuel Spending</span>
-            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">{formatPHP(filteredData.fuelCost)}</span>
-          </div>
-
-          <div className="p-4 rounded-xl glass-panel-subtle text-center">
-            <span className="text-sm text-muted block">
-              {userType === 'motorist' ? 'Remaining Allowance' : 'Net Take-Home'}
-            </span>
-            <span className="text-2xl font-sign font-extrabold text-ink dark:text-white mt-1 block">
-              {userType === 'motorist'
-                ? formatPHP(financialSummary.allowanceRemaining)
-                : formatPHP(filteredData.netEarnings)}
-            </span>
-          </div>
+          {report.cards.map(line => (
+            <div key={line.label} className="p-4 rounded-xl glass-panel-subtle text-center">
+              <span className="text-sm text-muted block">{line.label}</span>
+              <span className="text-xl font-sign font-extrabold text-ink dark:text-white mt-1 block">{formatLine(line, '₱')}</span>
+            </div>
+          ))}
         </div>
 
-        {/* Role-Specific Detail Card */}
-        {userType === 'motorist' ? (
-          <div className="p-5 rounded-xl glass-panel-subtle space-y-2 text-xs">
-            <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-2">Motorist Allowance Summary</h4>
-            <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-muted ">Total Allowance Budget</span>
-              <span className="font-bold text-slate-900 dark:text-slate-100">{formatPHP(financialSummary.allowanceBudget)}</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-muted ">Total Fuel & Commute Spent</span>
-              <span className="font-bold text-red-600 dark:text-red-400">{formatPHP(filteredData.fuelCost)}</span>
-            </div>
-            <div className="flex justify-between py-1 text-emerald-600 dark:text-emerald-400 font-bold text-sm pt-1">
-              <span>Remaining Budget Balance</span>
-              <span>{formatPHP(financialSummary.allowanceRemaining)}</span>
-            </div>
-          </div>
-        ) : (
-          <div className="p-5 rounded-xl glass-panel-subtle space-y-2 text-xs">
-            <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-2">
-              Driver Revenue & Operating Tally
-            </h4>
-            <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-muted ">Gross Passenger Fares Collected</span>
-              <span className="font-bold text-slate-900 dark:text-slate-100">{formatPHP(filteredData.fares)}</span>
-            </div>
-            <div className="flex justify-between py-1 border-b border-slate-200/50 dark:border-slate-700/60">
-              <span className="text-muted ">Fuel & Operating Deductions</span>
-              <span className="font-bold text-red-600 dark:text-red-400">- {formatPHP(filteredData.totalExpenses)}</span>
-            </div>
-            <div className="flex justify-between py-1 text-emerald-600 dark:text-emerald-400 font-bold text-sm pt-1">
-              <span>Net Driver Earnings</span>
-              <span>{formatPHP(filteredData.netEarnings)}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Analytics Highlights Section */}
-        <div className="space-y-3">
-          <h4 className="text-base font-semibold text-slate-700 dark:text-slate-300">
-            Operational Analytics
-          </h4>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3 rounded-xl glass-panel-subtle">
-              <span className="text-xs text-muted block font-semibold">Average Fuel Cost / Trip</span>
-              <span className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-0.5 block">
-                ₱{filteredData.avgFuelPerTrip} / trip
-              </span>
-            </div>
-
-            <div className="p-3 rounded-xl glass-panel-subtle">
-              <span className="text-xs text-muted block font-semibold">Average Trip Distance</span>
-              <span className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-0.5 block">
-                {filteredData.tripCount > 0
-                  ? (filteredData.distanceKm / filteredData.tripCount).toFixed(1)
-                  : 0}{' '}
-                km
-              </span>
-            </div>
-
-            <div className="p-3 rounded-xl glass-panel-subtle">
-              <span className="text-xs text-muted block font-semibold">Fuel Efficiency Average</span>
-              <span className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-0.5 block">
-                ~38.5 km/L
-              </span>
-            </div>
-          </div>
-        </div>
+        {report.sections.map(section => (
+          <section key={section.title} className="p-5 rounded-xl glass-panel-subtle">
+            <h4 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-2">{section.title}</h4>
+            <dl className="divide-y divide-slate-200/50 dark:divide-slate-700/60 text-sm">
+              {section.lines.map(line => (
+                <div key={line.label} className="flex justify-between gap-3 py-1.5">
+                  <dt className="text-muted">{line.label}</dt>
+                  <dd className="font-bold tabular-nums text-slate-900 dark:text-slate-100">{formatLine(line, '₱')}</dd>
+                </div>
+              ))}
+            </dl>
+            {section.note && <p className="mt-2 text-xs text-muted">{section.note}</p>}
+          </section>
+        ))}
       </div>
 
       {/* Print & PDF Format Selection Modal */}
