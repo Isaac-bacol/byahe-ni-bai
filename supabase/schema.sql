@@ -11,7 +11,6 @@ create table if not exists public.users (
     id uuid primary key default uuid_generate_v4(),
     name text not null,
     email text unique not null,
-    password text,
     user_type text not null check (user_type in ('motorist', 'habal_habal', 'tricycle', 'admin')),
     role text not null default 'user' check (role in ('user', 'admin')),
     avatar_url text,
@@ -124,7 +123,8 @@ create index if not exists idx_fuel_prices_date on public.fuel_price_history(dat
 create index if not exists idx_fuel_stations_muni on public.fuel_stations(municipality);
 
 -- ROW LEVEL SECURITY (RLS)
--- Enabled with fully open CRUD policies for seamless web client synchronization
+-- Closed on purpose: there are no policies here. After this file, run the files in
+-- supabase/migrations in order (see supabase/ROLLOUT.md). Never add using (true) to private tables.
 alter table public.users enable row level security;
 alter table public.vehicles enable row level security;
 alter table public.trips enable row level security;
@@ -132,34 +132,6 @@ alter table public.allowances enable row level security;
 alter table public.fuel_purchases enable row level security;
 alter table public.fuel_stations enable row level security;
 alter table public.fuel_price_history enable row level security;
-
--- Drop any previous restrictive or conflicting policies to ensure clean execution
-drop policy if exists "Users can view own profile" on public.users;
-drop policy if exists "Users can update own profile" on public.users;
-drop policy if exists "Allow public users access" on public.users;
-drop policy if exists "Users manage own vehicles" on public.vehicles;
-drop policy if exists "Allow public vehicles access" on public.vehicles;
-drop policy if exists "Users manage own trips" on public.trips;
-drop policy if exists "Allow public trips access" on public.trips;
-drop policy if exists "Users manage own allowances" on public.allowances;
-drop policy if exists "Allow public allowances access" on public.allowances;
-drop policy if exists "Users manage own fuel purchases" on public.fuel_purchases;
-drop policy if exists "Allow public fuel purchases access" on public.fuel_purchases;
-drop policy if exists "Anyone can read fuel stations" on public.fuel_stations;
-drop policy if exists "Anyone can insert fuel stations" on public.fuel_stations;
-drop policy if exists "Allow public fuel stations access" on public.fuel_stations;
-drop policy if exists "Anyone can read fuel price history" on public.fuel_price_history;
-drop policy if exists "Anyone can insert fuel price history" on public.fuel_price_history;
-drop policy if exists "Allow public fuel price history access" on public.fuel_price_history;
-
--- Permissive policies allowing all web client operations with the anon/publishable key:
-create policy "Allow public users access" on public.users for all using (true) with check (true);
-create policy "Allow public vehicles access" on public.vehicles for all using (true) with check (true);
-create policy "Allow public trips access" on public.trips for all using (true) with check (true);
-create policy "Allow public allowances access" on public.allowances for all using (true) with check (true);
-create policy "Allow public fuel purchases access" on public.fuel_purchases for all using (true) with check (true);
-create policy "Allow public fuel stations access" on public.fuel_stations for all using (true) with check (true);
-create policy "Allow public fuel price history access" on public.fuel_price_history for all using (true) with check (true);
 
 -- Enable Realtime publication so changes broadcast to the web app live
 do $$
@@ -190,13 +162,8 @@ exception
 end $$;
 
 -- =========================================================
--- SEED DATA: Default Admin, Bohol Fuel Stations & Prices
+-- SEED DATA: Bohol Fuel Stations & Prices
 -- =========================================================
-insert into public.users (id, name, email, password, user_type, role, phone_number, municipality)
-values
-  ('a0000000-0000-0000-0000-000000000001', 'Administrator', 'admin@gmail.com', 'admin123', 'admin', 'admin', '0918-999-0000', 'Tagbilaran City')
-on conflict (email) do nothing;
-
 insert into public.fuel_stations (name, municipality, latitude, longitude, brand, is_active) values
 ('Petron Tagbilaran North', 'Tagbilaran City', 9.6610, 123.8610, 'Petron', true),
 ('Shell CPG Avenue', 'Tagbilaran City', 9.6480, 123.8560, 'Shell', true),

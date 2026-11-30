@@ -8,6 +8,7 @@
     "dev:admin": "vite --open /admin.html --port 5174",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test \"scripts/*.test.ts\"",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/geojson": "^7946.0.16",
     "@types/mapbox-gl": "^3.4.1",
     "@types/node": "^24.13.3",
