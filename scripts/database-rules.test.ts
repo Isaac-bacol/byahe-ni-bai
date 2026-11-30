@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+import { checkBackup } from './check-backup.ts';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -388,6 +389,48 @@ test('undo refuses to run after the lock', async () => {
   await assert.rejects(undoPrepare(db), /already locked/);
   await db.exec('rollback');
   assert.equal((await as(db, ADMIN, 'select public.is_admin() as ok')).rows[0].ok, true);
+});
+
+for (const stage of ['before', 'after'] as const) {
+  test(`a backup made ${stage} the first update has no passwords and restores every record`, async () => {
+    const db = await legacyDb();
+    // Anyone can edit the live tables, so a name could try to run SQL during a restore.
+    await db.query('update public.users set name = $1 where id = $2', [`Niño '); $$ drop table public.users; -- "`, A]);
+    if (stage === 'after') {
+      await prepare(db);
+      await db.query("update public.trips set vehicle_name = 'Test A'");
+    }
+    const backup = String(await one(db, await file('backup/export.sql')));
+    assert.match(backup, /^[A-Za-z0-9+/]+={0,2}$/);
+    assert.doesNotMatch(Buffer.from(backup, 'base64').toString(), /password|old-a|old-b|old-admin/);
+
+    assert.deepEqual(await checkBackup(`backup\r\n${backup}\r\n`), {
+      users: 3, vehicles: 2, fuel_stations: 14, fuel_price_history: 4, fuel_purchases: 2, allowances: 2, trips: 2,
+    });
+  });
+}
+
+test('the backup check rejects damaged, incomplete and unexpected backups', async () => {
+  const backup = String(await one(await legacyDb(), await file('backup/export.sql')));
+  const changed = (edit: (data: Record<string, Record<string, unknown>[]>) => void) => {
+    const data = JSON.parse(Buffer.from(backup, 'base64').toString());
+    edit(data);
+    return Buffer.from(JSON.stringify(data)).toString('base64');
+  };
+  await assert.rejects(checkBackup('backup\r\n'), /one backup/);
+  await assert.rejects(checkBackup(backup.slice(0, -100)));
+  await assert.rejects(checkBackup(changed(data => { delete data.trips; })), /trips/);
+  await assert.rejects(checkBackup(changed(data => { data.users[0].password = 'x'; })), /password/);
+  await assert.rejects(checkBackup(changed(data => { data.trips[0].unknown_field = 'x'; })), /trips/);
+});
+
+test('restore refuses to run where there are already users, such as the live project', async () => {
+  const db = await legacyDb();
+  const backup = String(await one(db, await file('backup/export.sql')));
+  const restore = (await file('backup/restore.sql')).replace('PASTE-BACKUP-HERE', backup);
+  await assert.rejects(db.exec(restore), /already has users/);
+  await db.exec('rollback');
+  assert.equal(await one(db, 'select count(*)::int from public.users'), 3);
 });
 
 test('the pre-move check runs without changing anything or returning personal details', async () => {

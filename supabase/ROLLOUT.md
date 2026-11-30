@@ -7,6 +7,8 @@ Only the owner runs these steps. Do them **in order**. If something looks differ
 > Merging it into `main` on GitHub releases the new app, and nobody can sign in to it until steps 3 to 5 are done.
 > **The database is not protected until step 7 succeeds.**
 
+**Until step 6, "the project folder" means this branch's folder:** `.claude/worktrees/objective-morse-b01621` inside the main project folder. The main folder does not have these tools yet. Do not archive this session or remove that folder before then.
+
 Never put the Supabase **secret** or **service_role** key in the app, Vercel, GitHub, a file or a chat. Only the account tool in step 5 needs it.
 
 > **Trips may exist only on drivers' phones.** The live check on 2026-11-30 found 0 trips online, because the live
@@ -23,23 +25,22 @@ Never put the Supabase **secret** or **service_role** key in the app, Vercel, Gi
    - "emails used twice" is not 0
    - "users whose ID cannot be copied" is not 0 (the live check found no default admin account)
    - "sign-in accounts that already exist" is not 0
-3. Back up the live database. Supabase Free does not do this for you. Install the PostgreSQL command-line tools (the same version as your project, or newer). Copy the **Session pooler** connection details from **Connect** in Supabase, leave out the password, and type it when asked:
+3. **Back up the live database.** Run `supabase/backup/export.sql` in SQL Editor and download the one-row result as a CSV. It changes nothing and **leaves out the old passwords**. Save it outside the project folder. **Never upload it, send it or paste it into a chat:** it holds personal details. The text is encoded, **not encrypted**.
+4. **Test the backup.** In the project folder, run `npm ci` once. Then run this with your file's location:
 
    ```powershell
-   pg_dump --host=PASTE-HOST --port=5432 --username=PASTE-USER --dbname=postgres --schema=public --no-owner --format=custom --file="$HOME\byahe-backup.dump"
+   node scripts/check-backup.ts "PASTE-FULL-PATH-TO-CSV"
    ```
 
-4. Test the backup by restoring it into a **new, empty** Supabase project, never the live one. An error saying `public` already exists is expected; stop for any other error. Compare the row counts with step 1:
+   It restores the backup in memory on your computer, compares every record and shows only totals. It saves nothing and never goes online. It must say **Backup OK**, and the totals must match your latest live check, apart from any new activity. On 2026-11-30 they were: users 4, vehicles 2, fuel_stations 14, fuel_price_history 4, fuel_purchases 1, allowances 0, trips 0.
+5. **Encrypt the backup.** Use 7-Zip with a strong password, AES-256 and **Encrypt file names**. Keep that password somewhere else. Open the encrypted copy to make sure it works. Then delete the unprotected CSV, including from the Recycle Bin and any synced folder. Plan to delete the backups after 30 days.
+6. Do steps 3 to 5 again **just before step 4 of the rollout and just before the lock (step 7)**, so the backup is up to date.
 
-   ```powershell
-   pg_restore --host=PASTE-TEST-HOST --port=5432 --username=PASTE-TEST-USER --dbname=postgres --no-owner --no-privileges "$HOME\byahe-backup.dump"
-   ```
-
-5. The backup **contains the old passwords**. Keep it in an encrypted place (such as a password-protected 7-Zip file using AES-256), then remove the unprotected copy. **Delete the test project now** because it holds real data. Plan to delete the backup after 30 days.
+The backup does **not** include passwords, sign-in accounts, the admin list, the security rules (those are in the project files), or anything saved only on phones.
 
 ## 2. Practise with made-up data
 
-1. Create a separate, empty practice project. **Do not use real data.** Supabase Free allows two active projects, so delete the step 1 test project first.
+1. Create a separate, empty practice project. **Do not use real data.** Supabase Free allows two active projects.
 2. In Vercel, open **Settings > Environment Variables**. For **Preview only**, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the practice project's URL and publishable key. Do this **before pushing the branch**. Do not change Production.
 3. Set up the old database in the practice project. This command saves the old file; run its contents **only in the practice project**, because it has the old open rules:
 
@@ -115,7 +116,7 @@ Create and test an ordinary account with an email that is not used in the app. U
 
 ## 7. Lock the database (live, straight after the tests pass)
 
-1. Run the account **check** again. It must show **0 to copy** and **0 problems**. If someone new joined through the old app, run **copy** first, then the check again.
+1. Make, test and encrypt a **new backup** (step 1.3 to 1.5). Do not lock the database unless it says **Backup OK**. Then run the account **check** again. It must show **0 to copy** and **0 problems**. If someone new joined through the old app, run **copy** first, then the check again.
 2. In SQL Editor, run `supabase/migrations/20261130_02_auth_lock.sql`. If it says **Stopped**, nothing changed. If it stays locked or shows another error, run `rollback;` before trying again. Fix the cause and repeat these two steps. **Do not edit the file to skip a check.**
 3. Run `supabase/checks/01_before_you_start.sql` again:
    - every table must say `row rules on`
@@ -140,7 +141,7 @@ Create and test an ordinary account with an email that is not used in the app. U
 - Anyone who used their old password elsewhere should change it there too.
 - Check the Supabase logs for problems. They may not show whether data was misused before the lock; if you suspect it was, get advice about telling the people affected.
 - Replace the secret key if it was ever pasted somewhere unsafe.
-- Delete the backup on its planned date.
+- Delete all encrypted backups on the planned date.
 - Run `npm test` before any later change to the database rules.
 
 ## If something goes wrong
@@ -155,4 +156,4 @@ Create and test an ordinary account with an email that is not used in the app. U
 1. **Never go back to the old app or the open rules, and never restore the old passwords.** There is no file to undo the lock, on purpose.
 2. Keep the database locked. Use the last working version of the **new** app, or fix it and release it again. If needed, show a maintenance notice while you do.
 3. If someone cannot sign in, fix their email or password reset. If no admin can sign in, use the Supabase dashboard to create and confirm a replacement, then run `add_admin.sql`.
-4. If records are missing, stop changing them and get help. **Never restore the whole backup over the live database:** it has the old passwords and open rules. Restore it into a separate private project and copy back only the missing records. Then delete that project.
+4. If records are missing, stop changing them and get help. **Never restore the backup over the live database, or open it to the old app:** its accounts have no passwords, so anyone could open them there. With help, create a new private project and run `schema.sql`. Put the decrypted backup text (without the `backup` heading) in `supabase/backup/restore.sql`, in place of PASTE-BACKUP-HERE, and run it. Do not save that copy in the project folder. Copy back only the missing records, then delete the private project and every unprotected copy.
