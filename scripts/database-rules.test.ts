@@ -152,6 +152,19 @@ test('from the first update on, even after undo, the old app cannot download or 
   assert.equal(await one(db, 'select count(*)::int from public.trips'), 3);
 });
 
+// Supabase projects made since May 2026 may not give any role access to tables automatically.
+test('the account tool can read only IDs and emails without automatic table access', async () => {
+  const db = await legacyDb();
+  await db.exec('revoke all on all tables in schema public from service_role');
+  await prepare(db);
+  const asTool = (statement: string) => db.transaction(async tx => {
+    await tx.exec('set local role service_role');
+    return (await tx.query(statement)).rows.length;
+  });
+  assert.equal(await asTool('select id, email from public.users'), 3);
+  await assert.rejects(asTool('select password from public.users'), DENIED);
+});
+
 test('running the first update again after the lock does not weaken any rule', async () => {
   const db = await lockedDb();
   const rules = () => db.query("select * from pg_policies where schemaname = 'public' order by tablename, policyname");

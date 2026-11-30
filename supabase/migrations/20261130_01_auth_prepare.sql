@@ -32,6 +32,9 @@ begin
 end
 $$;
 
+-- The account tool (scripts/accounts.ts) needs these. Newer Supabase projects no longer allow it automatically.
+grant select (id, email) on public.users to service_role;
+
 -- Who is an admin. No policies and no grants, so the app can never read or change it.
 create table if not exists public.admin_members (
   user_id uuid primary key references auth.users(id) on delete cascade,

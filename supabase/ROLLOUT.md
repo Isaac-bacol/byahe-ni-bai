@@ -21,7 +21,7 @@ Never put the Supabase **secret** or **service_role** key in the app, Vercel, Gi
 1. In Supabase, open **SQL Editor** and run `supabase/checks/01_before_you_start.sql`. It changes nothing and shows no names, emails or passwords. Save the result.
 2. **Stop and get help** if:
    - it shows an error
-   - it lists a table, view, trigger, event trigger or function you do not recognise, or anything marked `VIEW` or `RUNS WITH OWNER RIGHTS`. Have its code checked first, including `rls_auto_enable`. After step 4, `is_admin`, `byahe_create_profile` and `byahe_sync_email` are expected
+   - it lists a table, view, trigger, event trigger or function you do not recognise, or anything marked `VIEW` or `RUNS WITH OWNER RIGHTS`. Have its code checked first. Already checked on 2026-11-30: `rls_auto_enable` (called by `ensure_rls`) only turns on row rules for new tables, so leave it as it is. The six `issue_...` and `pgrst_...` event triggers have the names of Supabase's standard ones. Stop if any of these change. After step 4, `is_admin`, `byahe_create_profile` and `byahe_sync_email` are expected
    - "emails used twice" is not 0
    - "users whose ID cannot be copied" is not 0 (the live check found no default admin account)
    - "sign-in accounts that already exist" is not 0
@@ -40,12 +40,19 @@ The backup does **not** include passwords, sign-in accounts, the admin list, the
 
 ## 2. Practise with made-up data
 
-1. Create a separate, empty practice project. **Do not use real data.** Supabase Free allows two active projects.
+1. Create a separate, empty practice project. **Do not use real data.** Supabase Free allows two active projects. If Supabase offers automatic row-level security (RLS) for new tables, turn it on, as your live project has it.
 2. In Vercel, open **Settings > Environment Variables**. For **Preview only**, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the practice project's URL and publishable key. Do this **before pushing the branch**. Do not change Production.
 3. Set up the old database in the practice project. This command saves the old file; run its contents **only in the practice project**, because it has the old open rules:
 
    ```powershell
    git show 079f33f:supabase/schema.sql | Set-Content -Encoding utf8 "$HOME\byahe-old-schema.sql"
+   ```
+
+   New Supabase projects do not give the app access to tables automatically, but your older live project does. To match it, also run this in the **practice project only. Never run it on the live project:**
+
+   ```sql
+   grant usage on schema public to anon, authenticated, service_role;
+   grant all on all tables in schema public to anon, authenticated, service_role;
    ```
 
 4. Add a few made-up drivers with a version 4 UUID for each ID. Use inboxes you control, and give one driver a made-up `@bohol.ph` email.
