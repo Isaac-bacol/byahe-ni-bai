@@ -22,7 +22,7 @@ interface Props {
 }
 
 export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  const { currentUser, updateProfile } = useAuth();
+  const { currentUser, updateProfile, updatePassword } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -42,7 +42,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Sync form state whenever modal opens or currentUser updates
+  // Fill the form when it opens. Not on every profile change: saving would clear the result message.
   useEffect(() => {
     if (currentUser && isOpen) {
       setName(currentUser.name || '');
@@ -56,11 +56,11 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
       setErrorMsg(null);
       setSuccessMsg(null);
     }
-  }, [currentUser, isOpen]);
+  }, [currentUser?.id, isOpen]);
 
   if (!isOpen || !currentUser) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -85,8 +85,8 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
         setErrorMsg('Please enter a new password or uncheck "Change Password".');
         return;
       }
-      if (newPassword.length < 6) {
-        setErrorMsg('New password must be at least 6 characters long.');
+      if (newPassword.length < 8) {
+        setErrorMsg('New password must be at least 8 characters long.');
         return;
       }
       if (newPassword !== confirmPassword) {
@@ -97,30 +97,21 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
     setIsSubmitting(true);
 
-    try {
-      const updates: Parameters<typeof updateProfile>[0] = {
-        name: trimmedName,
-        email: trimmedEmail,
-        phone_number: trimmedPhone || '09xx-xxx-xxxx',
-        municipality,
-        user_type: userType,
-      };
+    const profile = await updateProfile({
+      name: trimmedName,
+      email: trimmedEmail,
+      phone_number: trimmedPhone || '09xx-xxx-xxxx',
+      municipality,
+      user_type: userType,
+    });
+    const password = profile.success && changePassword ? await updatePassword(newPassword) : null;
+    setIsSubmitting(false);
 
-      if (changePassword && newPassword) {
-        updates.password = newPassword;
-      }
-
-      updateProfile(updates);
-
-      setSuccessMsg('Profile updated successfully!');
-      setTimeout(() => {
-        setIsSubmitting(false);
-        onClose();
-      }, 1000);
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to update profile. Please try again.');
-      setIsSubmitting(false);
+    if (!profile.success || password?.success === false) {
+      setErrorMsg(password ? `Your profile was saved, but your password was not changed. ${password.message}` : profile.message);
+      return;
     }
+    setSuccessMsg([profile.message, password?.message].filter(Boolean).join(' '));
   };
 
   return (
@@ -314,7 +305,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 </span>
               </label>
               {changePassword && (
-                <span className="text-xs text-muted">Min. 6 characters</span>
+                <span className="text-xs text-muted">Min. 8 characters</span>
               )}
             </div>
 
@@ -327,7 +318,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      minLength={6}
+                      minLength={8}
                       value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
                       placeholder="Enter new password"
@@ -351,7 +342,7 @@ export const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   <div className="relative">
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
-                      minLength={6}
+                      minLength={8}
                       value={confirmPassword}
                       onChange={e => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter new password"

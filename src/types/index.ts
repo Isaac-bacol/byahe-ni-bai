@@ -5,7 +5,6 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
-  password?: string;
   user_type: UserType;
   role: UserRole;
   avatar_url?: string;
@@ -144,7 +143,7 @@ export interface FinancialSummary {
 export interface UserRegistrationPayload {
   name: string;
   email: string;
-  password?: string;
+  password: string;
   phone_number?: string;
   user_type: Exclude<UserType, 'admin'>;
   municipality: string;
@@ -157,15 +156,6 @@ export interface UserRegistrationPayload {
     plate_number?: string;
     vehicle_type: VehicleType;
   };
-}
-
-export interface AdminRegistrationPayload {
-  name: string;
-  email: string;
-  phone_number?: string;
-  agency?: string;
-  municipality: string;
-  passkey: string;
 }
 
 export interface AdvisoryItem {

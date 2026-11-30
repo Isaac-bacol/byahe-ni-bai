@@ -78,7 +78,7 @@ const readList = <T>(store: Store, key: string): T[] => {
 };
 
 const sameEmail = (a: string, b: string) => a !== '' && a.toLowerCase() === b.toLowerCase();
-const recordsKey = (userId: string) => `byahe_records:${userId}`;
+export const recordsKey = (userId: string) => `byahe_records:${userId}`;
 
 const legacyRows = (store: Store, table: RecordTable, ownerIds: string[]) =>
   readList<{ id: string; user_id: string; vehicle_id?: string }>(store, LEGACY_KEYS[table]).filter(

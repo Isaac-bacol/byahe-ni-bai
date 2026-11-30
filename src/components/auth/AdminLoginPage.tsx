@@ -5,73 +5,32 @@ import {
   ArrowRight,
   ArrowLeft,
   AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
-import { useAuth, ADMIN_SECURITY_PASSKEY } from '../../context/AuthContext';
-import { BOHOL_MUNICIPALITIES } from '../../lib/boholData';
+import { useAuth, type AuthResult } from '../../context/AuthContext';
 import { ThemeToggleIcon } from '../common/ThemeToggleIcon';
 
 export const AdminLoginPage: React.FC = () => {
-  const { allUsers, login, registerAdmin, isDarkMode, toggleTheme } = useAuth();
+  const { currentUser, isAdmin, authNotice, signIn, requestPasswordReset, isDarkMode, toggleTheme } = useAuth();
 
-  // Sub-mode: 'signin' vs 'signup'
-  const [adminMode, setAdminMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'forgot'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [feedback, setFeedback] = useState<AuthResult | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
 
-  // Admin Sign-In State
-  const [selectedAdminId, setSelectedAdminId] = useState<string>('');
-  const [adminSignInEmail, setAdminSignInEmail] = useState('');
-
-  // Admin Sign-Up State
-  const [adminName, setAdminName] = useState('');
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminAgency, setAdminAgency] = useState('Platform Operations & Support');
-  const [adminMuni, setAdminMuni] = useState('Tagbilaran City');
-  const [adminPasskey, setAdminPasskey] = useState('');
-  const [adminError, setAdminError] = useState<string | null>(null);
-
-  // Filtered lists of existing admins
-  const adminUsers = allUsers.filter(u => u.role === 'admin');
-
-  // Handle Admin Sign-In
-  const handleAdminSignIn = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedAdminId) {
-      login(selectedAdminId);
-    } else if (adminSignInEmail.trim()) {
-      const match = adminUsers.find(
-        u => u.email.toLowerCase() === adminSignInEmail.trim().toLowerCase()
-      );
-      if (match) {
-        login(match.id);
-      } else {
-        alert('No official administrator found with that email.');
-      }
-    } else if (adminUsers.length > 0) {
-      login(adminUsers[0].id);
-    }
+    setFeedback(null);
+    setIsBusy(true);
+    const result = await (mode === 'signin' ? signIn(email, password) : requestPasswordReset(email));
+    setIsBusy(false);
+    setPassword('');
+    if (result.message) setFeedback(result);
   };
 
-  // Handle Admin Registration
-  const handleAdminSignUp = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAdminError(null);
-
-    if (!adminName.trim()) {
-      setAdminError('Please enter your full name.');
-      return;
-    }
-
-    const res = registerAdmin({
-      name: adminName,
-      email: adminEmail.trim() || `${adminName.toLowerCase().replace(/\s+/g, '')}@byahenibai.ph`,
-      agency: adminAgency,
-      municipality: adminMuni,
-      passkey: adminPasskey,
-    });
-
-    if (!res.success) {
-      setAdminError(res.error || 'Invalid Admin Passkey.');
-    }
-  };
+  const notAdmin = currentUser && !isAdmin ? 'This account does not have admin access. Sign in with an admin account.' : null;
+  const notice = feedback ?? (notAdmin || authNotice ? { success: false, message: notAdmin ?? authNotice ?? '' } : null);
 
   return (
     <div className="admin-login-root min-h-screen bg-transparent text-slate-900 dark:text-slate-100 transition-colors flex flex-col selection:bg-blue-500 selection:text-white">
@@ -154,217 +113,72 @@ export const AdminLoginPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Submode Switcher: Admin Sign In vs Register Admin */}
-              <div className="segmented mt-5">
-                <button
-                  onClick={() => {
-                    setAdminMode('signin');
-                    setAdminError(null);
-                  }}
-                  aria-pressed={adminMode === 'signin'}
-                >
-                  Admin Sign In
-                </button>
-                <button
-                  onClick={() => {
-                    setAdminMode('signup');
-                    setAdminError(null);
-                  }}
-                  aria-pressed={adminMode === 'signup'}
-                >
-                  Register Admin
-                </button>
-              </div>
             </div>
 
             <div className="p-6 sm:p-7">
-              {adminError && (
-                <div className="mb-5 p-3.5 rounded-xl glass-panel-subtle border border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center space-x-2 animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{adminError}</span>
+              {notice && (
+                <div
+                  role={notice.success ? 'status' : 'alert'}
+                  className={`mb-5 p-3.5 rounded-xl glass-panel-subtle border text-xs flex items-center space-x-2 animate-in fade-in ${
+                    notice.success
+                      ? 'border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+                      : 'border-red-500/30 text-red-700 dark:text-red-300'
+                  }`}
+                >
+                  {notice.success ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+                  <span>{notice.message}</span>
                 </div>
               )}
 
-              {/* ADMIN SIGN IN FORM */}
-              {adminMode === 'signin' ? (
-                <form onSubmit={handleAdminSignIn} className="space-y-5">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                      Select Authorized Administrator:
-                    </label>
-                    <div className="space-y-2">
-                      {adminUsers.map(u => (
-                        <button
-                          key={u.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedAdminId(u.id);
-                            setAdminSignInEmail(u.email);
-                          }}
-                          className={`w-full p-3.5 rounded-2xl border text-left flex items-center space-x-3 transition-all cursor-pointer ${
-                            selectedAdminId === u.id || (adminUsers.length === 1 && !selectedAdminId)
-                              ? 'glass-panel border-blue-500 bg-blue-500/15 ring-2 ring-blue-500/30'
-                              : 'glass-panel-interactive border-white/20 dark:border-white/10'
-                          }`}
-                        >
-                          <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-700 dark:text-blue-300 font-bold shrink-0">
-                            <Shield className="w-5 h-5" />
-                          </div>
-                          <div className="overflow-hidden">
-                            <div className="text-xs font-bold text-slate-900 dark:text-white">
-                              {u.name}
-                            </div>
-                            <div className="text-xs text-muted ">
-                              {u.email} • {u.municipality === 'Tagbilaran City' ? 'System Administrator' : (u.municipality || 'System Administrator')}
-                            </div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                  <label htmlFor="admin-email" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Admin Email Address
+                  </label>
+                  <input
+                    id="admin-email"
+                    type="email"
+                    required
+                    autoComplete="username"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
 
-                  <div className="relative flex py-1 items-center">
-                    <div className="grow border-t border-white/20 dark:border-white/10" />
-                    <span className="shrink-0 mx-4 text-xs text-muted font-medium">Or enter administrator email</span>
-                    <div className="grow border-t border-white/20 dark:border-white/10" />
-                  </div>
-
+                {mode === 'signin' && (
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Admin Email Address
+                    <label htmlFor="admin-password" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Password
                     </label>
                     <input
-                      type="email"
-                      value={adminSignInEmail}
-                      onChange={e => {
-                        setAdminSignInEmail(e.target.value);
-                        setSelectedAdminId('');
-                      }}
-                      placeholder="e.g. admin@byahenibai.ph"
+                      id="admin-password"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
                       className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
+                )}
 
-                  <div className="p-3.5 rounded-xl glass-panel-subtle border border-slate-200 dark:border-slate-700 text-xs text-blue-900 dark:text-blue-200 flex items-center space-x-2.5">
-                    <Lock className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                    <span>
-                      Access allows full management of provincial fuel benchmarks, TODA fare metrics, motorist accounts, and database sync.
-                    </span>
-                  </div>
+                <button type="submit" disabled={isBusy} className="btn btn-primary w-full">
+                  <span>{isBusy ? 'Please wait…' : mode === 'signin' ? 'Sign In' : 'Email Me a Reset Link'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
 
-                  <button
-                    type="submit"
-                    className="btn btn-primary w-full"
-                  >
-                    <span>Enter Administrator Console</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </form>
-              ) : (
-                /* ADMIN REGISTRATION FORM */
-                <form onSubmit={handleAdminSignUp} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Administrator Full Name <span className="text-red-500 font-bold ml-0.5">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={adminName}
-                        onChange={e => setAdminName(e.target.value)}
-                        placeholder="e.g. Maria Santos"
-                        className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Administrator Email
-                      </label>
-                      <input
-                        type="email"
-                        value={adminEmail}
-                        onChange={e => setAdminEmail(e.target.value)}
-                        placeholder="admin@byahenibai.ph"
-                        className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Base Municipality <span className="text-red-500 font-bold ml-0.5">*</span>
-                      </label>
-                      <select
-                        required
-                        value={adminMuni}
-                        onChange={e => setAdminMuni(e.target.value)}
-                        className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                      >
-                        {BOHOL_MUNICIPALITIES.map(m => (
-                          <option key={m} value={m} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Agency / Role Title
-                      </label>
-                      <input
-                        type="text"
-                        value={adminAgency}
-                        onChange={e => setAdminAgency(e.target.value)}
-                        placeholder="e.g. System Administrator, Webmaster"
-                        className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Security Passkey */}
-                  <div className="p-3.5 rounded-xl glass-panel-subtle border border-slate-200 dark:border-slate-700">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
-                        <Lock className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Master Security Passkey <span className="text-red-500 font-bold ml-0.5">*</span></span>
-                      </label>
-                      <span className="text-xs font-bold bg-blue-200 dark:bg-blue-900 text-blue-800 dark:text-blue-300 px-2 py-0.5 rounded">
-                        Key: {ADMIN_SECURITY_PASSKEY}
-                      </span>
-                    </div>
-                    <input
-                      type="password"
-                      required
-                      value={adminPasskey}
-                      onChange={e => setAdminPasskey(e.target.value)}
-                      placeholder={`Enter master passkey (${ADMIN_SECURITY_PASSKEY})`}
-                      className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue-500"
-                    />
-                    <p className="text-xs text-blue-600/80 dark:text-blue-400/80 mt-1">
-                      This security passkey ensures only authorized administrators can create admin credentials.
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-xl glass-panel-subtle border border-slate-200 dark:border-slate-700 flex items-start space-x-2.5 text-xs text-blue-900 dark:text-blue-300">
-                    <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                    <span>
-                      As an authorized administrator, you will review and accept the <strong>Data Privacy Act (RA 10173)</strong> & <strong>Terms of Service</strong> compliance upon creation.
-                    </span>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn btn-primary w-full"
-                  >
-                    <span>Verify Passkey & Create Admin Account</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </form>
-              )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode(mode === 'signin' ? 'forgot' : 'signin');
+                    setFeedback(null);
+                  }}
+                  className="btn btn-secondary w-full"
+                >
+                  {mode === 'signin' ? 'Forgot password?' : 'Back to Sign In'}
+                </button>
+              </form>
             </div>
           </div>
         </div>

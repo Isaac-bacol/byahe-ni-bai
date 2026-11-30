@@ -12,13 +12,12 @@ import {
   Check,
   Eye,
   EyeOff,
-  Lock,
   KeyRound,
   ArrowLeft,
   AlertCircle,
 } from 'lucide-react';
 import { ThemeToggleIcon } from '../common/ThemeToggleIcon';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, type AuthResult } from '../../context/AuthContext';
 import { BOHOL_MUNICIPALITIES } from '../../lib/boholData';
 import type { UserType, FuelType } from '../../types';
 import { PHILIPPINE_VEHICLE_CATALOG } from '../../lib/vehicleCatalog';
@@ -61,7 +60,7 @@ const INITIAL_REGISTRATION_STATE: DriverRegistrationForm = {
 };
 
 export const UserLandingPage: React.FC = () => {
-  const { allUsers, login, registerUser, resetUserPassword, isDarkMode, toggleTheme } = useAuth();
+  const { authNotice, signIn, registerUser, requestPasswordReset, isDarkMode, toggleTheme } = useAuth();
   const [, startTransition] = useTransition();
 
   const [authMode, setAuthMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
@@ -71,19 +70,9 @@ export const UserLandingPage: React.FC = () => {
   const [signInIdentifier, setSignInIdentifier] = useState('');
   const [signInPassword, setSignInPassword] = useState('');
   const [showSignInPassword, setShowSignInPassword] = useState(false);
-  const [authFeedback, setAuthFeedback] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
-
-  // Forgot password recovery state
-  const [forgotStep, setForgotStep] = useState<'identify' | 'verify'>('identify');
-  const [recoveryIdentifier, setRecoveryIdentifier] = useState('');
-  const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null);
-  const [recoveryUserLabel, setRecoveryUserLabel] = useState('');
-  const [generatedCode, setGeneratedCode] = useState('');
-  const [recoveryCodeInput, setRecoveryCodeInput] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
+  const [feedback, setAuthFeedback] = useState<AuthResult | null>(null);
+  const authFeedback = feedback ?? (authNotice ? { success: false, message: authNotice } : null);
+  const [isBusy, setIsBusy] = useState(false);
 
   // Sign-up password visibility
   const [showPassword, setShowPassword] = useState(false);
@@ -151,7 +140,16 @@ export const UserLandingPage: React.FC = () => {
     }));
   };
 
-  const handleSignUpSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const showResult = async (request: Promise<AuthResult>) => {
+    setAuthFeedback(null);
+    setIsBusy(true);
+    const result = await request;
+    setIsBusy(false);
+    if (result.message) setAuthFeedback(result);
+    return result.success;
+  };
+
+  const handleSignUpSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!formData.fullName.trim()) {
       alert('Please enter your full name.');
@@ -163,8 +161,8 @@ export const UserLandingPage: React.FC = () => {
       return;
     }
 
-    if (formData.password.length < 6) {
-      alert('Password must be at least 6 characters long.');
+    if (formData.password.length < 8) {
+      alert('Password must be at least 8 characters long.');
       return;
     }
 
@@ -182,9 +180,9 @@ export const UserLandingPage: React.FC = () => {
         ? 'Barako II 175'
         : 'Click 125i');
 
-    registerUser({
+    const created = await showResult(registerUser({
       name: formData.fullName.trim(),
-      email: formData.email.trim() || `${formData.fullName.toLowerCase().replace(/\s+/g, '')}@bohol.ph`,
+      email: formData.email.trim(),
       password: formData.password,
       phone_number: formData.phone.trim() || '09xx-xxx-xxxx',
       user_type: formData.driverType,
@@ -198,160 +196,28 @@ export const UserLandingPage: React.FC = () => {
         plate_number: formData.plateNumber.trim(),
         vehicle_type: formData.driverType === 'tricycle' ? 'tricycle' : 'motorcycle',
       },
-    });
+    }));
+    if (created) {
+      setSignInIdentifier(formData.email.trim());
+      setFormData(INITIAL_REGISTRATION_STATE);
+      startTransition(() => setAuthMode('signin'));
+    }
   };
-
-  const findUserByIdentifier = (identifier: string) => {
-    const query = identifier.trim().toLowerCase();
-    if (!query) return undefined;
-    return allUsers.find(
-      u =>
-        u.email.toLowerCase() === query ||
-        u.name.toLowerCase() === query ||
-        u.name.toLowerCase().replace(/\s+/g, '') === query.replace(/\s+/g, '') ||
-        u.name.toLowerCase().split(' ')[0] === query
-    );
-  };
-
-  const maskEmail = (email: string) => {
-    const [local, domain] = email.split('@');
-    if (!domain) return email;
-    const prefix = local.length <= 2 ? local[0] || '*' : `${local.slice(0, 2)}${'*'.repeat(Math.min(4, local.length - 2))}`;
-    return `${prefix}@${domain}`;
-  };
-
-  const generateSixDigitCode = () =>
-    Math.floor(100000 + Math.random() * 900000).toString();
 
   const handleOpenForgotPassword = () => {
     setAuthFeedback(null);
-    setForgotStep('identify');
-    setRecoveryIdentifier(signInIdentifier.trim());
-    setRecoveryUserId(null);
-    setRecoveryUserLabel('');
-    setGeneratedCode('');
-    setRecoveryCodeInput('');
-    setNewPassword('');
-    setConfirmNewPassword('');
     startTransition(() => setAuthMode('forgot'));
   };
 
-  const handleForgotIdentifySubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleForgotSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setAuthFeedback(null);
-
-    const match = findUserByIdentifier(recoveryIdentifier);
-    if (!match) {
-      setAuthFeedback({
-        type: 'error',
-        message: 'No account found with that email or nickname. Please double-check or create a new account.',
-      });
-      return;
-    }
-
-    const code = generateSixDigitCode();
-    setRecoveryUserId(match.id);
-    setRecoveryUserLabel(`${match.name} (${maskEmail(match.email)})`);
-    setGeneratedCode(code);
-    setRecoveryCodeInput('');
-    setForgotStep('verify');
+    void showResult(requestPasswordReset(signInIdentifier));
   };
 
-  const handleResendRecoveryCode = () => {
-    const code = generateSixDigitCode();
-    setGeneratedCode(code);
-    setRecoveryCodeInput('');
-    setAuthFeedback({
-      type: 'success',
-      message: 'A new 6-digit recovery code has been generated below.',
-    });
-  };
-
-  const handleForgotResetSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSignInSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setAuthFeedback(null);
-
-    if (!recoveryUserId) {
-      setForgotStep('identify');
-      return;
-    }
-
-    if (recoveryCodeInput.trim() !== generatedCode) {
-      setAuthFeedback({
-        type: 'error',
-        message: 'Invalid verification code. Please enter the 6-digit code shown above.',
-      });
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      setAuthFeedback({
-        type: 'error',
-        message: 'New password must be at least 6 characters long.',
-      });
-      return;
-    }
-
-    if (newPassword !== confirmNewPassword) {
-      setAuthFeedback({
-        type: 'error',
-        message: 'Passwords do not match. Please make sure both new password fields are identical.',
-      });
-      return;
-    }
-
-    const res = resetUserPassword(recoveryUserId, newPassword);
-    if (!res.success) {
-      setAuthFeedback({
-        type: 'error',
-        message: res.error || 'Could not reset password. Please try again.',
-      });
-      return;
-    }
-
-    const updatedUser = allUsers.find(u => u.id === recoveryUserId);
-    if (updatedUser?.email) {
-      setSignInIdentifier(updatedUser.email);
-    }
+    await showResult(signIn(signInIdentifier, signInPassword));
     setSignInPassword('');
-    setAuthFeedback({
-      type: 'success',
-      message: 'Password updated! You can now sign in with your new password.',
-    });
-    startTransition(() => setAuthMode('signin'));
-  };
-
-  const handleSignInSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setAuthFeedback(null);
-
-    if (!signInIdentifier.trim()) return;
-    const match = findUserByIdentifier(signInIdentifier);
-
-    if (match) {
-      if (match.password) {
-        if (!signInPassword) {
-          setAuthFeedback({
-            type: 'error',
-            message: 'Please enter your password to sign in.',
-          });
-          return;
-        }
-        if (match.password !== signInPassword) {
-          setAuthFeedback({
-            type: 'error',
-            message: 'Incorrect password. Click "Forgot password?" below if you need to reset it.',
-          });
-          return;
-        }
-      }
-      login(match.id);
-    } else {
-      setAuthFeedback({
-        type: 'error',
-        message: 'No account found with this email or nickname. Please check your credentials or create an account.',
-      });
-    }
   };
 
   // Live estimated Bohol trip burn calculation for the showcase badge
@@ -510,7 +376,7 @@ export const UserLandingPage: React.FC = () => {
                     {authMode === 'signup'
                       ? 'Register your motorcycle or tricycle to start calculating'
                       : authMode === 'forgot'
-                        ? 'Recover your account and create a new password'
+                        ? 'Get a link by email to choose a new password'
                         : 'Access your trip logs, garage, and financial records'}
                   </p>
                 </div>
@@ -542,13 +408,14 @@ export const UserLandingPage: React.FC = () => {
               {/* Inline Error / Success Feedback */}
               {authFeedback && (
                 <div
+                  role={authFeedback.success ? 'status' : 'alert'}
                   className={`mb-5 p-3.5 rounded-2xl border text-xs font-semibold flex items-start gap-2.5 animate-in fade-in duration-150 ${
-                    authFeedback.type === 'error'
+                    !authFeedback.success
                       ? 'bg-red-500/10 dark:bg-red-950/40 border-red-500/35 text-red-700 dark:text-red-300'
                       : 'bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-500/35 text-emerald-800 dark:text-emerald-300'
                   }`}
                 >
-                  {authFeedback.type === 'error' ? (
+                  {!authFeedback.success ? (
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   ) : (
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -563,12 +430,13 @@ export const UserLandingPage: React.FC = () => {
                   <div className="space-y-3.5">
                     <div>
                       <label htmlFor={`${formId}-signin-email`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Email or Nickname
+                        Email Address
                       </label>
                       <input
                         id={`${formId}-signin-email`}
-                        type="text"
+                        type="email"
                         required
+                        autoComplete="username"
                         value={signInIdentifier}
                         onChange={e => setSignInIdentifier(e.target.value)}
                         placeholder="user@gmail.com"
@@ -593,6 +461,8 @@ export const UserLandingPage: React.FC = () => {
                         <input
                           id={`${formId}-signin-pass`}
                           type={showSignInPassword ? 'text' : 'password'}
+                          required
+                          autoComplete="current-password"
                           value={signInPassword}
                           onChange={e => setSignInPassword(e.target.value)}
                           placeholder="••••••••"
@@ -612,175 +482,55 @@ export const UserLandingPage: React.FC = () => {
 
                   <button
                     type="submit"
+                    disabled={isBusy}
                     className="btn btn-primary w-full"
                   >
-                    <span>Sign In to Account</span>
+                    <span>{isBusy ? 'Please wait…' : 'Sign In to Account'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
               ) : authMode === 'forgot' ? (
                 /* AUTH FORM: FORGOT PASSWORD RECOVERY */
-                forgotStep === 'identify' ? (
-                  <form onSubmit={handleForgotIdentifySubmit} className="space-y-5">
-                    <div className="p-3.5 rounded-xl glass-panel-subtle flex items-start gap-2.5 text-xs text-muted dark:text-slate-300">
-                      <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                      <span>
-                        Enter the <strong>email address</strong> or <strong>nickname</strong> linked to your Byahe ni Bai account to generate a recovery verification code.
-                      </span>
-                    </div>
+                <form onSubmit={handleForgotSubmit} className="space-y-5">
+                  <div className="p-3.5 rounded-xl glass-panel-subtle flex items-start gap-2.5 text-xs text-muted dark:text-slate-300">
+                    <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                    <span>Enter your account email. We will send you a link to choose a new password.</span>
+                  </div>
 
-                    <div>
-                      <label htmlFor={`${formId}-forgot-id`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Email or Nickname
-                      </label>
-                      <input
-                        id={`${formId}-forgot-id`}
-                        type="text"
-                        required
-                        value={recoveryIdentifier}
-                        onChange={e => setRecoveryIdentifier(e.target.value)}
-                        placeholder="user@gmail.com or Juan"
-                        className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden"
-                      />
-                    </div>
+                  <div>
+                    <label htmlFor={`${formId}-forgot-email`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Email Address
+                    </label>
+                    <input
+                      id={`${formId}-forgot-email`}
+                      type="email"
+                      required
+                      autoComplete="username"
+                      value={signInIdentifier}
+                      onChange={e => setSignInIdentifier(e.target.value)}
+                      placeholder="user@gmail.com"
+                      className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-medium focus:outline-hidden"
+                    />
+                  </div>
 
-                    <div className="flex flex-col sm:flex-row items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthFeedback(null);
-                          startTransition(() => setAuthMode('signin'));
-                        }}
-                        className="btn btn-secondary w-full sm:w-auto"
-                      >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        <span>Back to Sign In</span>
-                      </button>
-                      <button
-                        type="submit"
-                        className="btn btn-primary w-full sm:flex-1"
-                      >
-                        <span>Send Recovery Code</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <form onSubmit={handleForgotResetSubmit} className="space-y-4">
-                    <div className="p-3.5 rounded-2xl bg-blue-500/10 dark:bg-blue-950/40 border border-blue-500/30 space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-blue-900 dark:text-blue-200">
-                          Account: {recoveryUserLabel}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleResendRecoveryCode}
-                          className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                        >
-                          New Code
-                        </button>
-                      </div>
-                      <p className="text-xs text-blue-800 dark:text-blue-300">
-                        Your 6-digit recovery code:{' '}
-                        <span className="font-mono font-bold tracking-widest px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900 text-blue-700 dark:text-blue-300 border border-blue-400/40 select-all">
-                          {generatedCode}
-                        </span>
-                      </p>
-                    </div>
-
-                    <div>
-                      <label htmlFor={`${formId}-forgot-code`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        6-Digit Verification Code <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id={`${formId}-forgot-code`}
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        required
-                        value={recoveryCodeInput}
-                        onChange={e => setRecoveryCodeInput(e.target.value)}
-                        placeholder="Enter 6-digit code"
-                        className="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-mono tracking-widest font-bold focus:outline-hidden"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div>
-                        <label htmlFor={`${formId}-forgot-pass`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          New Password <span className="text-red-500">*</span>
-                        </label>
-                        <div className="relative">
-                          <input
-                            id={`${formId}-forgot-pass`}
-                            type={showNewPassword ? 'text' : 'password'}
-                            required
-                            minLength={6}
-                            value={newPassword}
-                            onChange={e => setNewPassword(e.target.value)}
-                            placeholder="Min. 6 characters"
-                            className="glass-input w-full pl-3.5 pr-10 py-2 rounded-xl text-sm font-medium focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowNewPassword(p => !p)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                            aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                          >
-                            {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label htmlFor={`${formId}-forgot-confirm`} className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Confirm New Password <span className="text-red-500">*</span>
-                        </label>
-                        <div className="relative">
-                          <input
-                            id={`${formId}-forgot-confirm`}
-                            type={showConfirmNewPassword ? 'text' : 'password'}
-                            required
-                            minLength={6}
-                            value={confirmNewPassword}
-                            onChange={e => setConfirmNewPassword(e.target.value)}
-                            placeholder="Re-enter new password"
-                            className="glass-input w-full pl-3.5 pr-10 py-2 rounded-xl text-sm font-medium focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmNewPassword(p => !p)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                            aria-label={showConfirmNewPassword ? 'Hide password' : 'Show password'}
-                          >
-                            {showConfirmNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthFeedback(null);
-                          setForgotStep('identify');
-                        }}
-                        className="btn btn-secondary w-full sm:w-auto"
-                      >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        <span>Change Account</span>
-                      </button>
-                      <button
-                        type="submit"
-                        className="btn btn-primary w-full sm:flex-1"
-                      >
-                        <Lock className="w-4 h-4" />
-                        <span>Save New Password</span>
-                      </button>
-                    </div>
-                  </form>
-                )
+                  <div className="flex flex-col sm:flex-row items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthFeedback(null);
+                        startTransition(() => setAuthMode('signin'));
+                      }}
+                      className="btn btn-secondary w-full sm:w-auto"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Back to Sign In</span>
+                    </button>
+                    <button type="submit" disabled={isBusy} className="btn btn-primary w-full sm:flex-1">
+                      <span>{isBusy ? 'Please wait…' : 'Email Me a Reset Link'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </form>
               ) : (
                 /* AUTH FORM: REGISTRATION */
                 <form onSubmit={handleSignUpSubmit} className="space-y-4">
@@ -827,10 +577,10 @@ export const UserLandingPage: React.FC = () => {
                           id={`${formId}-pass`}
                           type={showPassword ? 'text' : 'password'}
                           required
-                          minLength={6}
+                          minLength={8}
                           value={formData.password}
                           onChange={e => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                          placeholder="Min. 6 characters"
+                          placeholder="Min. 8 characters"
                           className="glass-input w-full pl-3.5 pr-10 py-2 rounded-xl text-sm font-medium focus:outline-hidden"
                         />
                         <button
@@ -853,7 +603,7 @@ export const UserLandingPage: React.FC = () => {
                           id={`${formId}-confirm-pass`}
                           type={showConfirmPassword ? 'text' : 'password'}
                           required
-                          minLength={6}
+                          minLength={8}
                           value={formData.confirmPassword}
                           onChange={e => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
                           placeholder="Re-enter password"
@@ -1144,9 +894,10 @@ export const UserLandingPage: React.FC = () => {
 
                   <button
                     type="submit"
+                    disabled={isBusy}
                     className="btn btn-primary w-full"
                   >
-                    <span>Complete Driver Registration</span>
+                    <span>{isBusy ? 'Please wait…' : 'Complete Driver Registration'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>

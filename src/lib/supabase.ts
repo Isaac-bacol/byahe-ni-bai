@@ -3,6 +3,9 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 const STORAGE_KEY_URL = 'byahe_supabase_url';
 const STORAGE_KEY_ANON = 'byahe_supabase_anon_key';
 
+/** Where Supabase keeps the signed-in session on this device. */
+export const AUTH_STORAGE_KEY = 'byahe_auth';
+
 // User-provided Supabase Project URL & Publishable Key
 export const DEFAULT_SUPABASE_URL = 'https://ljgrturgeudvpltsoqis.supabase.co';
 export const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
@@ -43,12 +46,26 @@ export function getSupabaseClient(): SupabaseClient | null {
 
   try {
     if (!supabaseInstance) {
-      supabaseInstance = createClient(url, anonKey);
+      supabaseInstance = createClient(url, anonKey, { auth: { storageKey: AUTH_STORAGE_KEY } });
     }
     return supabaseInstance;
   } catch (error) {
     console.error('Failed to initialize Supabase client:', error);
     return null;
+  }
+}
+
+/** Supabase returns at most 1,000 rows at a time. Throws if any page fails, so a part is never taken as everything. */
+export async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
+): Promise<T[]> {
+  const pageSize = 1000;
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await fetchPage(rows.length, rows.length + pageSize - 1);
+    if (error) throw new Error(error.message);
+    if (!data || data.length === 0) return rows;
+    rows.push(...data);
   }
 }
 

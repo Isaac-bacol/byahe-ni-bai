@@ -12,6 +12,7 @@ import { FinanceManager } from './components/finance/FinanceManager';
 import { ReportsView } from './components/reports/ReportsView';
 import { SupabaseConfigModal } from './components/settings/SupabaseConfigModal';
 
+import { NewPasswordPage } from './components/auth/NewPasswordPage';
 import { UserLandingPage } from './components/auth/UserLandingPage';
 import { AdminNavbar } from './components/admin/AdminNavbar';
 import { AdminDashboard } from './components/admin/AdminDashboard';
@@ -21,10 +22,11 @@ import { PriceComparisonView } from './components/fuel/PriceComparisonView';
 import { Footer } from './components/layout/Footer';
 import { DataPrivacyTermsModal } from './components/auth/DataPrivacyTermsModal';
 import { EditProfileModal } from './components/auth/EditProfileModal';
+import { DeviceRecordsNotice } from './components/common/DeviceRecordsNotice';
 import { TutorialModal } from './components/common/TutorialModal';
 
 const AppContent: React.FC = () => {
-  const { currentUser, isAuthenticated, logout, acceptTermsAndPrivacy } = useAuth();
+  const { currentUser, isAuthenticated, isLoading, isPasswordRecovery, logout, acceptTermsAndPrivacy } = useAuth();
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [isAddTripOpen, setIsAddTripOpen] = useState<boolean>(false);
   const [isSupabaseConfigOpen, setIsSupabaseConfigOpen] = useState<boolean>(false);
@@ -49,6 +51,10 @@ const AppContent: React.FC = () => {
     }
     setIsTutorialOpen(false);
   };
+
+  // Wait for the profile first: it resets the page below it, which would clear a half-typed password.
+  if (isLoading) return <p role="status" className="p-8 text-center text-muted">Loading…</p>;
+  if (isPasswordRecovery) return <NewPasswordPage />;
 
   // 1. Unauthenticated: Clean public landing page
   if (!isAuthenticated || !currentUser) {
@@ -129,6 +135,7 @@ const AppContent: React.FC = () => {
 
         {/* Main Container */}
         <main className="app-main flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 pt-3 sm:pt-5 pb-24 lg:pb-8 print:p-0 print:pb-0">
+          <DeviceRecordsNotice />
           {safeTab === 'dashboard' && (
             <DashboardView
               onOpenAddTrip={() => setIsAddTripOpen(true)}

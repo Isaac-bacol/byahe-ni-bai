@@ -4,12 +4,16 @@ import { DataProvider } from './context/DataContext';
 import { AdminNavbar } from './components/admin/AdminNavbar';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminLoginPage } from './components/auth/AdminLoginPage';
+import { NewPasswordPage } from './components/auth/NewPasswordPage';
 import { SupabaseConfigModal } from './components/settings/SupabaseConfigModal';
 import { DataPrivacyTermsModal } from './components/auth/DataPrivacyTermsModal';
 
 const AdminAppContent: React.FC = () => {
-  const { currentUser, isAuthenticated, isAdmin, logout, acceptTermsAndPrivacy } = useAuth();
+  const { currentUser, isAuthenticated, isAdmin, isLoading, isPasswordRecovery, logout, acceptTermsAndPrivacy } = useAuth();
   const [isSupabaseConfigOpen, setIsSupabaseConfigOpen] = useState(false);
+
+  if (isLoading) return <p role="status" className="p-8 text-center text-muted">Loading…</p>;
+  if (isPasswordRecovery) return <NewPasswordPage />;
 
   // If not logged in as Admin, show Admin Login Page
   if (!isAuthenticated || !currentUser || !isAdmin) {
