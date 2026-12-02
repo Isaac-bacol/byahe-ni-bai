@@ -20,7 +20,8 @@ import {
   SEED_VEHICLES
 } from '../lib/storage';
 import { INITIAL_FUEL_PRICES, INITIAL_FUEL_STATIONS } from '../lib/boholData';
-import { syncFuelPriceFeed } from '../lib/fuelPriceSync';
+import { useFuelPriceFeed } from '../lib/fuelPriceSync';
+import { applyLiveFeed } from '../lib/fuelPriceParser';
 import { getSupabaseClient, isSupabaseConfigured, generateUUID } from '../lib/supabase';
 
 interface DataContextType {
@@ -81,38 +82,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => { saveToStorage('byahe_fuel_stations', fuelStations); }, [fuelStations]);
   useEffect(() => { saveToStorage('byahe_fuel_prices', fuelPrices); }, [fuelPrices]);
 
-  // Keep provincial benchmark prices synced weekly with https://www.fuelprice.ph
-  useEffect(() => {
-    let active = true;
-    syncFuelPriceFeed().then((feed) => {
-      if (!active || !feed.isLiveSynced) return;
-      const feedIso = `${feed.effectiveDateIso}T06:00:00Z`;
-      setFuelPrices((prev) =>
-        prev.map((record) => {
-          const isAutoFeed =
-            record.id.startsWith('bm-') ||
-            record.recorded_by === 'fuelprice.ph Weekly Feed' ||
-            record.recorded_by === 'FuelWatch PH Live Feed';
-          if (!isAutoFeed) return record;
-
-          let nextPrice = record.price_per_liter;
-          if (record.fuel_type === 'Gasoline') nextPrice = feed.gasoline.price;
-          else if (record.fuel_type === 'Diesel') nextPrice = feed.diesel.price;
-          else if (record.fuel_type === 'Premium 95') nextPrice = feed.premium95.price;
-          else if (record.fuel_type === 'Regular') nextPrice = Math.max(40, Math.round((feed.gasoline.price - 1.5) * 100) / 100);
-
-          return {
-            ...record,
-            station_name: 'FuelPrice PH (www.fuelprice.ph)',
-            price_per_liter: nextPrice,
-            date_recorded: feedIso,
-            recorded_by: 'fuelprice.ph Weekly Feed',
-          };
-        })
-      );
-    });
-    return () => { active = false; };
-  }, []);
+  // Weekly prices from fuelprice.ph win over older saved prices, including ones loaded from the database.
+  const { feed } = useFuelPriceFeed();
+  const livePrices = useMemo(() => applyLiveFeed(fuelPrices, feed), [fuelPrices, feed]);
 
   const syncWithSupabase = async () => {
     const client = getSupabaseClient();
@@ -567,7 +539,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         allowances,
         userAllowance,
         fuelStations,
-        fuelPrices,
+        fuelPrices: livePrices,
         financialSummary,
         isSyncing,
         supabaseConnected,
