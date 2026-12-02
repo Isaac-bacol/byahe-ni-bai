@@ -1,3 +1,5 @@
+import type { FuelPriceRecord, FuelType } from '../types/index.ts';
+
 export type FuelAdjustmentDirection = 'up' | 'down' | 'mixed' | 'flat';
 
 export interface FuelPriceItemSnapshot {
@@ -120,6 +122,37 @@ export function createFallbackFuelPriceFeed(now: Date = new Date()): FuelPriceFe
     fetchedAt: now.toISOString(),
     isLiveSynced: false,
   };
+}
+
+/**
+ * The prices the app uses: one record per fuel type, whichever is newest among the saved records
+ * (database or device) and this week's fuelprice.ph prices. A price an admin enters after the weekly
+ * update still wins until the next update.
+ */
+export function applyLiveFeed(records: FuelPriceRecord[], feed: FuelPriceFeedData): FuelPriceRecord[] {
+  const weekly: [string, FuelType, number, string][] = [
+    ['bm-gasoline', 'Gasoline', feed.gasoline.price, 'FuelPrice PH (www.fuelprice.ph)'],
+    ['bm-diesel', 'Diesel', feed.diesel.price, 'FuelPrice PH (www.fuelprice.ph)'],
+    ['bm-premium', 'Premium 95', feed.premium95.price, 'FuelPrice PH (www.fuelprice.ph)'],
+    // fuelprice.ph has no separate Regular price; same estimate the admin console uses.
+    ['bm-regular', 'Regular', Math.max(40, Math.round((feed.gasoline.price - 1.5) * 100) / 100), 'Estimate: gasoline minus ₱1.50'],
+  ];
+  const effective = new Date(`${feed.effectiveDateIso}T06:00:00+08:00`).toISOString(); // Tuesday 6 AM, Philippine time
+  const fromFeed: FuelPriceRecord[] = feed.isLiveSynced
+    ? weekly.map(([id, fuel_type, price_per_liter, station_name]) => ({
+        id, fuel_type, price_per_liter, station_name,
+        municipality: 'Province of Bohol',
+        date_recorded: effective,
+        recorded_by: 'fuelprice.ph Weekly Feed',
+      }))
+    : [];
+  const time = (r: FuelPriceRecord) => Date.parse(r.date_recorded) || 0;
+  const latest = new Map<string, FuelPriceRecord>();
+  for (const r of [...records, ...fromFeed]) {
+    const current = latest.get(r.fuel_type);
+    if (!current || time(r) >= time(current)) latest.set(r.fuel_type, r);
+  }
+  return [...latest.values()];
 }
 
 function stripTags(html: string): string {

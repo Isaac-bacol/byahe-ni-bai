@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createFallbackFuelPriceFeed, fetchAndParseFuelPricePh } from '../src/lib/fuelPriceParser';
+// The project is an ES module, so Node needs the file extension here; without it the function fails to load.
+import { createFallbackFuelPriceFeed, fetchAndParseFuelPricePh } from '../src/lib/fuelPriceParser.js';
 
 interface VercelResponse extends ServerResponse {
   status: (code: number) => VercelResponse;
