@@ -115,9 +115,8 @@ export function createFallbackFuelPriceFeed(now: Date = new Date()): FuelPriceFe
     nextWeek: {
       badge: `Next adjustment · Tue, ${nextTueShort}`,
       targetTuesday: formatShortDate(nextTue),
-      headline: 'Awaiting weekly MOPS & DOE estimate',
-      details:
-        'Early MOPS-based estimates release on Thursday afternoon, followed by industry estimates on Friday and official oil company notices on Monday.',
+      headline: "Next week's estimate isn't available",
+      details: "Couldn't get next week's estimate from fuelprice.ph. Check fuelprice.ph for the latest.",
       direction: 'flat',
     },
     fetchedAt: now.toISOString(),
@@ -356,11 +355,16 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
     }
   }
 
-  // 6. Parse next-week forecast (prefer /fuel-price-next-week card, fallback to homepage mini-forecast)
-  const forecastSourceHtml = nextWeekHtml && /nw-fc/.test(nextWeekHtml) ? nextWeekHtml : homeHtml;
-  const fcMatch = forecastSourceHtml.match(/<div\b[^>]*class="[^"]*(?:nw-fc|mini-forecast)\s*([^"]*)"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/i);
-  const fcBlock = fcMatch ? fcMatch[2] : forecastSourceHtml;
-  const fcClass = fcMatch ? fcMatch[1] : '';
+  // 6. Next adjustment: fuelprice.ph's card on /fuel-price-next-week ("nw-fc up|down|mixed|flat"),
+  // else the home page's mini forecast. Its parts are looked up inside the card, not by where the card
+  // ends, so extra rows in a published estimate can't cut it short.
+  const findCard = (html: string | undefined, cls: string) => {
+    const m = html && new RegExp(`<div\\b[^>]*class="((?:[^"]*\\s)?${cls}(?:\\s[^"]*)?)"`, 'i').exec(html);
+    return m ? { cls: m[1], html: html.slice(m.index, m.index + 6000) } : null;
+  };
+  const card = findCard(nextWeekHtml, 'nw-fc') ?? findCard(homeHtml, 'mini-forecast');
+  const fcBlock = card?.html ?? '';
+  const fcClass = card?.cls ?? '';
 
   let fcDir: FuelAdjustmentDirection = 'flat';
   if (/\bup\b/i.test(fcClass)) fcDir = 'up';

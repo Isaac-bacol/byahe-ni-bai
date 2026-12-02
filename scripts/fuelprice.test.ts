@@ -36,6 +36,27 @@ assert.equal(price(applyLiveFeed(history, offline), 'Gasoline'), 71);
 // When fuelprice.ph couldn't be reached, saved prices are kept as they are.
 assert.deepEqual(applyLiveFeed(saved, offline).map(p => p.price_per_liter), [63.85, 58.9]);
 
+// Next adjustment comes from fuelprice.ph's next-week card (markup as on the site in Dec 2026).
+const home = '<script>{"dateModified": "2026-12-01"}</script><meta name="description" content="gasoline ₱65.69/L">'
+  + '<div class="mini-forecast up"><div class="mf-body"><span class="mf-badge"><i></i>Next adjustment · Tue, Dec 8</span>'
+  + '<div class="mf-headline">Home page summary</div><p class="mf-text">From the home page.</p></div></div>';
+const waiting = '<div class="nw-fc flat"><div class="nw-fc-body"><span class="nw-fc-badge"><i class="fa-solid fa-hourglass-half"></i>Tue, Dec 8 </span>'
+  + '<div class="nw-fc-headline">No estimate yet</div><p class="nw-fc-text">Estimates come out later in the week.</p></div></div>';
+const nw = (html?: string) => parseFuelPriceHtml(home, html).nextWeek;
+assert.deepEqual(nw(waiting), { badge: 'Next adjustment · Tue, Dec 8', targetTuesday: 'Tue, Dec 8', headline: 'No estimate yet', details: 'Estimates come out later in the week.', direction: 'flat' });
+
+// A published estimate with extra rows inside the card is still read whole, with its direction.
+const published = '<div class="nw-fc down"><div class="nw-fc-body"><span class="nw-fc-badge"><i></i>Tue, Dec 8</span>'
+  + '<div class="nw-fc-headline">Diesel will go down <span class="nw-hl-down">₱1.20</span> per liter.</div>'
+  + '<div class="nw-fc-rows"><div class="nw-fc-row">Diesel</div><div class="nw-fc-row">Gasoline</div></div>'
+  + '<p class="nw-fc-text">Early estimate.</p></div></div>';
+assert.deepEqual([nw(published).headline, nw(published).details, nw(published).direction], ['Diesel will go down ₱1.20 per liter.', 'Early estimate.', 'down']);
+
+// Without the next-week card, the home page summary is used; with neither, the app says so.
+assert.deepEqual([nw('<p>page changed</p>').headline, nw().direction], ['Home page summary', 'up']);
+const neither = parseFuelPriceHtml('<script>{"dateModified": "2026-12-01"}</script><meta name="description" content="gasoline ₱65.69/L">').nextWeek;
+assert.equal(neither.headline, "Next week's estimate isn't available");
+
 // The effective date reads the same on Vercel (UTC) and on a phone in the Philippines.
 for (const tz of ['UTC', 'Asia/Manila', 'America/Los_Angeles']) {
   process.env.TZ = tz;
