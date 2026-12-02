@@ -165,6 +165,16 @@ test('the account tool can read only IDs and emails without automatic table acce
   await assert.rejects(asTool('select password from public.users'), DENIED);
 });
 
+test('from the first update on, the old app cannot see budgets, and each account has at most one', async () => {
+  const db = await readyToLock();
+  await assert.rejects(as(db, null, 'select * from public.allowances'), DENIED);
+  await assert.rejects(as(db, null, newRow.allowances(B)), DENIED);
+  assert.deepEqual((await as(db, B, 'select user_id from public.allowances')).rows, [{ user_id: B }]);
+  await assert.rejects(as(db, B, newRow.allowances(B)), /duplicate|unique/);
+  await lock(db);
+  await assert.rejects(as(db, B, newRow.allowances(B)), /duplicate|unique/);
+});
+
 test('running the first update again after the lock does not weaken any rule', async () => {
   const db = await lockedDb();
   const rules = () => db.query("select * from pg_policies where schemaname = 'public' order by tablename, policyname");
@@ -186,7 +196,7 @@ test('the lock stops, changing nothing, unless a confirmed admin is on the prote
 
   assert.equal(await hasPassword(db), 1);
   assert.equal(await one(db, `select password from public.users where id = '${A}'`), 'old-a');
-  assert.equal(await one(db, "select count(*)::int from pg_policies where policyname like 'Old open %'"), TABLES.length - 1); // Update 1 already closed trips.
+  assert.equal(await one(db, "select count(*)::int from pg_policies where policyname like 'Old open %'"), TABLES.length - 2); // Update 1 already closed trips and budgets.
 });
 
 test('the lock stops when an account was not copied', async () => {
@@ -262,10 +272,10 @@ for (const table of OWNED) {
       assert.equal((await as(db, outsider, `delete from public.${table} where user_id = '${B}'`)).changed, 0);
     }
 
+    assert.equal((await as(db, A, `delete from public.${table}`)).changed, 1);
     assert.equal((await as(db, A, newRow[table](A))).changed, 1);
-    assert.equal((await as(db, A, `update public.${table} set created_at = now()`)).changed, 2);
-    assert.equal((await as(db, A, `delete from public.${table}`)).changed, 2);
-    assert.equal(await one(db, `select count(*)::int from public.${table}`), 1);
+    assert.equal((await as(db, A, `update public.${table} set created_at = now()`)).changed, 1);
+    assert.equal(await one(db, `select count(*)::int from public.${table}`), 2);
   });
 }
 

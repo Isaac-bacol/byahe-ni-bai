@@ -172,6 +172,7 @@ const AccountDataProvider: React.FC<{ currentUser: UserProfile | null; children:
         vehicles: [...stored.vehicles, ...others(current.vehicles)],
         trips: [...stored.trips, ...others(current.trips)],
         fuel_purchases: [...stored.fuel_purchases, ...others(current.fuel_purchases)],
+        allowances: [...stored.allowances, ...others(current.allowances)],
       };
       setRecords(recordsRef.current);
     };
@@ -280,6 +281,7 @@ const AccountDataProvider: React.FC<{ currentUser: UserProfile | null; children:
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fuel_stations' }, sync)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fuel_price_history' }, sync)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fuel_purchases' }, sync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'allowances' }, sync)
       .subscribe();
 
     return () => {
@@ -534,28 +536,16 @@ const AccountDataProvider: React.FC<{ currentUser: UserProfile | null; children:
 
   const updateAllowance = (amount: number, period: 'daily' | 'weekly' | 'monthly' = 'monthly') => {
     if (!currentUser) return;
-    const existingIndex = allowances.findIndex(a => a.user_id === currentUser.id);
     const now = new Date();
     const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
     const endDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-30`;
 
-    if (existingIndex >= 0) {
-      changeRecords(current => ({
-        ...current,
-        allowances: current.allowances.map(a =>
-          a.user_id === currentUser.id ? { ...a, amount, period, start_date: startDate, end_date: endDate } : a
-        ),
-      }));
+    const existing = recordsRef.current.allowances.find(a => a.user_id === currentUser.id);
+    const budget = { amount, period, start_date: startDate, end_date: endDate };
+    if (existing) {
+      editRow('allowances', existing.id, budget);
     } else {
-      const newAllow: Allowance = {
-        id: `allow-${Date.now()}`,
-        user_id: currentUser.id,
-        amount,
-        period,
-        start_date: startDate,
-        end_date: endDate,
-      };
-      changeRecords(current => ({ ...current, allowances: [...current.allowances, newAllow] }));
+      addRow('allowances', { id: generateUUID(), user_id: currentUser.id, ...budget });
     }
   };
 

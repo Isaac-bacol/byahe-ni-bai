@@ -63,6 +63,7 @@ The backup does **not** include passwords, sign-in accounts, the admin list, the
    - Driver A cannot see or change Driver B's records, even through live updates. Live "deleted" messages may include a record ID, but must not include its details
    - an admin can see all records but cannot change drivers' records
    - records saved without a connection upload after reconnecting
+   - a monthly budget set on one device shows on another after signing in. If two devices saved different budgets before signing in, both end up showing the one that was saved online first
 6. **Do not continue until every check passes.** Then delete the practice project's data, but leave Vercel Preview pointing at it.
 
 ## 3. Set up email and sign-in (live project)
@@ -79,7 +80,7 @@ In Supabase, open **Authentication**:
 
 ## 4. First database update (live)
 
-In **SQL Editor**, run `supabase/migrations/20261130_01_auth_prepare.sql`. It also makes **trips private straight away**. This protects trips saved only on phones: if the old app could download even one online trip, it would replace all the trips on that phone. The old app still saves new trips on the phone, as it does now. **Everything else is still open.**
+In **SQL Editor**, run `supabase/migrations/20261130_01_auth_prepare.sql`. It also makes **trips private straight away**. This protects trips saved only on phones: if the old app could download even one online trip, it would replace all the trips on that phone. The old app still saves new trips on the phone, as it does now. **Monthly budgets become private too**, and each account can have only one. The old app never saved budgets online, so it is not affected. The live check on 2026-11-30 found no budgets online; if update 1 stops because an account has two, stop and get help. **Everything else is still open.**
 
 Create and test an ordinary account with an email that is not used in the app. Use **Authentication > Users > Add user**, and check that the new person appears in the `users` table.
 
@@ -134,7 +135,7 @@ Create and test an ordinary account with an email that is not used in the app. U
 2. In SQL Editor, run `supabase/migrations/20261130_02_auth_lock.sql`. If it says **Stopped**, nothing changed. If it stays locked or shows another error, run `rollback;` before trying again. Fix the cause and repeat these two steps. **Do not edit the file to skip a check.**
 3. Run `supabase/checks/01_before_you_start.sql` again:
    - every table must say `row rules on`
-   - no `users.password` column, no old "Allow public..." rules, and no "Own trips until the lock" rule
+   - no `users.password` column, no old "Allow public..." rules, and no "Own rows until the lock" rule
    - only stations and prices may have `using true` (for reading)
    - record counts must match, apart from any new activity
 4. Check that a visitor cannot read private data. Use your **publishable** key, never the secret one. Each line must show **False**. If any shows **True**, keep the app closed to drivers and get help right away:
@@ -148,7 +149,8 @@ Create and test an ordinary account with an email that is not used in the app. U
 
 ## 8. Afterwards
 
-- Ask drivers to refresh any open app pages. Old pages may save only on that device until then. The new app uploads those records when the same driver signs in. **Allowances always stay on the device.**
+- Ask drivers to refresh any open app pages. Old pages may save only on that device until then. The new app uploads those records when the same driver signs in.
+- **Monthly budgets now sync between devices.** Each account has one online budget. If a driver saved different budgets on different devices, the first one to reach the database is kept and shown everywhere. The other device keeps its old copy hidden, and nothing is deleted. Ask drivers to check their budget once and change it if it is wrong.
 - If a driver sees "saved only on this device", they should stay connected and press **Try again**. They must not clear their browser data.
 - Help drivers with no working email (step 5, item 7). If the app asks whether older records are theirs, they should say **Yes** only if they made them. **No** keeps the records on that phone, out of view.
 - The old default admin cannot sign in. Keep its row, as it may own records. **Never use the old passkeys or default password again.** They stay in Git history, so change them anywhere else they were used.
@@ -163,7 +165,7 @@ Create and test an ordinary account with an email that is not used in the app. U
 **Before the lock (step 7 has not succeeded)**
 1. In Vercel, use **Instant Rollback** to go back to the old app. Do not release the new app again until it is fixed.
 2. Tell drivers to wait. Any new-account test data can stay; new passwords do not work in the old app.
-3. You can leave the first database update in place. To undo it, run `supabase/rollback/01_undo_prepare.sql` **after** going back to the old app. It keeps all driver records and copied accounts, but removes the admin list, so do steps 4 and 5 again before another release. **Trips stay private, and you must never reopen them to the old app:** that could erase trips on phones. Trips added in the new app will not show in the old one, but they are not lost.
+3. You can leave the first database update in place. To undo it, run `supabase/rollback/01_undo_prepare.sql` **after** going back to the old app. It keeps all driver records and copied accounts, but removes the admin list, so do steps 4 and 5 again before another release. **Trips and budgets stay private, and you must never reopen trips to the old app:** that could erase trips on phones. Trips and budgets added in the new app will not show in the old one, but they are not lost. The old app shows the budget saved on that device.
 4. Accounts created in the new app have no old password, **so the old app can open them without one**. Remove your test accounts, and fix the new app as soon as possible.
 
 **After the lock (step 7 succeeded)**

@@ -7,12 +7,12 @@ export interface DeviceRecords {
   vehicles: Vehicle[];
   trips: Trip[];
   fuel_purchases: FuelPurchase[];
-  allowances: Allowance[]; // Device-only: the app has never stored allowances online.
+  allowances: Allowance[]; // At most one per account online (a database rule).
   pending: string[]; // IDs not confirmed online yet
   moved: string[]; // Old records already brought over, so deleted ones do not return
 }
 
-export type SyncedTable = 'vehicles' | 'trips' | 'fuel_purchases';
+export type SyncedTable = 'vehicles' | 'trips' | 'fuel_purchases' | 'allowances';
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type DbRow = Record<string, unknown>;
 
@@ -44,7 +44,7 @@ const LEGACY_KEYS = {
 } as const;
 type RecordTable = keyof typeof LEGACY_KEYS;
 
-const SYNCED_TABLES: SyncedTable[] = ['vehicles', 'trips', 'fuel_purchases']; // Vehicles first: trips link to them.
+const SYNCED_TABLES: SyncedTable[] = ['vehicles', 'trips', 'fuel_purchases', 'allowances']; // Vehicles first: trips link to them.
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DEMO_ID = /^(veh-[1-4]|fp-log-[1-4]|allow-1|trip-\d+)$/; // Samples shipped with old versions
 
@@ -62,6 +62,7 @@ const COLUMNS: Record<SyncedTable, string[]> = {
     'id', 'user_id', 'station_id', 'station_name', 'municipality', 'fuel_type', 'price_per_liter', 'liters',
     'total_cost', 'odometer_km', 'notes', 'date', 'created_at',
   ],
+  allowances: ['id', 'user_id', 'amount', 'period', 'start_date', 'end_date', 'created_at'],
 };
 
 function read<T>(store: Store, key: string, fallback: T): T {
@@ -148,7 +149,7 @@ export function claimDeviceRecords(store: Store, user: Person, newId: () => stri
         moved.add(`${table}:${row.id}`);
         const id = UUID.test(row.id) ? row.id : newId();
         if (table === 'vehicles') newVehicleIds.set(row.id, id);
-        if (table !== 'allowances') pending.add(id);
+        pending.add(id);
         const vehicle_id = row.vehicle_id && (newVehicleIds.get(row.vehicle_id) ?? row.vehicle_id);
         return { ...row, id, user_id: user.id, ...(vehicle_id ? { vehicle_id } : {}) };
       });
@@ -219,6 +220,7 @@ export async function syncRecords(api: SyncApi, local: DeviceRecords, userId: st
     vehicles: await api.fetch('vehicles'),
     trips: await api.fetch('trips'),
     fuel_purchases: await api.fetch('fuel_purchases'),
+    allowances: await api.fetch('allowances'),
   };
   const pending = new Set(local.pending);
   const saved = new Set<string>();
@@ -284,6 +286,8 @@ export function applySync(
     vehicles: combine('vehicles', rows.vehicles, current.vehicles),
     trips: combine('trips', rows.trips, current.trips),
     fuel_purchases: combine('fuel_purchases', rows.fuel_purchases, current.fuel_purchases),
+    // A second budget for the same account is refused online, so the online one is shown instead.
+    allowances: combine('allowances', rows.allowances, current.allowances),
     pending: [...pending],
   };
   return { records, edited, deleted };

@@ -65,8 +65,8 @@ test('moves only the signed-in person\'s old records, once, and keeps the origin
 
   let mine = loadRecords(store, A);
   assert.deepEqual([ids(mine.vehicles), ids(mine.trips), mine.fuel_purchases], [[CAR], [TRIP], []]);
-  assert.deepEqual([...mine.pending].sort(), [CAR, TRIP]); // allowances stay on the device
-  assert.equal(mine.allowances.length, 1);
+  assert.deepEqual([...mine.pending].sort(), [CAR, TRIP, NEW_ID], 'the budget uploads too, with a new ID');
+  assert.deepEqual(mine.allowances.map(a => [a.id, a.amount]), [[NEW_ID, 5]]);
   for (const [key, value] of before) assert.equal(store.data.get(key), value, `${key} unchanged`);
 
   saveRecords(store, A, { ...mine, trips: [], pending: [] }); // deleted later
@@ -150,7 +150,7 @@ test('each account\'s records are kept apart, and only its own rows are saved', 
 });
 
 function server(existing: Partial<Record<string, { id: string; user_id?: string }[]>> = {}) {
-  const tables: Record<string, { id: string; user_id?: string }[]> = { vehicles: [], trips: [], fuel_purchases: [], ...existing };
+  const tables: Record<string, { id: string; user_id?: string }[]> = { vehicles: [], trips: [], fuel_purchases: [], allowances: [], ...existing };
   const hidden = new Set<string>(); // IDs that belong to someone else
   const log: string[] = [];
   const api: SyncApi = {
@@ -211,12 +211,12 @@ test('a failed download stops the sync, so nothing on the device is replaced', a
 
 const untouched = { edited: new Set<string>(), deleted: new Set<string>() };
 const synced = (change: object) => ({
-  rows: { vehicles: [], trips: [], fuel_purchases: [] }, saved: new Set<string>(), notMine: new Set<string>(), ...change,
+  rows: { vehicles: [], trips: [], fuel_purchases: [], allowances: [] }, saved: new Set<string>(), notMine: new Set<string>(), ...change,
 }) as never;
 
 test('applying a sync uses online rows but keeps records still waiting to upload', () => {
   const local = records({ trips: [row(TRIP, A), row(NEW_ID, A)], pending: [TRIP] });
-  const next = applySync(local, untouched, synced({ rows: { vehicles: [row(CAR, A)], trips: [], fuel_purchases: [] } }));
+  const next = applySync(local, untouched, synced({ rows: { vehicles: [row(CAR, A)], trips: [], fuel_purchases: [], allowances: [] } }));
   assert.deepEqual([ids(next.records.vehicles), ids(next.records.trips)], [[CAR], [TRIP]]);
   assert.deepEqual(next.records.pending, [TRIP]);
 });
@@ -224,7 +224,7 @@ test('applying a sync uses online rows but keeps records still waiting to upload
 test('applying a sync clears confirmed records and hides ones owned by someone else', () => {
   const local = records({ trips: [row(TRIP, A), row(NEW_ID, A)], pending: [TRIP, NEW_ID] });
   const next = applySync(local, untouched, synced({
-    rows: { vehicles: [], trips: [row(TRIP, A)], fuel_purchases: [] }, saved: new Set([TRIP]), notMine: new Set([NEW_ID]),
+    rows: { vehicles: [], trips: [row(TRIP, A)], fuel_purchases: [], allowances: [] }, saved: new Set([TRIP]), notMine: new Set([NEW_ID]),
   }));
   assert.deepEqual([ids(next.records.trips), next.records.pending], [[TRIP], []]);
 });
@@ -233,7 +233,7 @@ test('changes made during a slow upload are kept and sent again', () => {
   const before = records({ trips: [row(TRIP, A, { fare: 1 }), row(NEW_ID, A)], pending: [TRIP, NEW_ID] });
   const now = records({ trips: [row(CAR, A), row(TRIP, A, { fare: 2 })], pending: [CAR, TRIP] });
   const next = applySync(now, { edited: new Set([TRIP]), deleted: new Set([NEW_ID]) }, synced({
-    rows: { vehicles: [], trips: [...before.trips], fuel_purchases: [] }, saved: new Set([TRIP, NEW_ID]),
+    rows: { vehicles: [], trips: [...before.trips], fuel_purchases: [], allowances: [] }, saved: new Set([TRIP, NEW_ID]),
   }));
   assert.deepEqual(next.records.trips.map(t => [t.id, t.fare]), [[CAR, undefined], [TRIP, 2]]);
   assert.deepEqual(next.records.pending, [CAR]);
@@ -243,10 +243,30 @@ test('changes made during a slow upload are kept and sent again', () => {
 
 test('a record missing from this tab is never treated as deleted or edited', () => {
   const next = applySync(records({ trips: [row(CAR, A, { fare: 1 })] }), untouched, synced({
-    rows: { vehicles: [], trips: [row(TRIP, A), row(CAR, A, { fare: 9 })], fuel_purchases: [] },
+    rows: { vehicles: [], trips: [row(TRIP, A), row(CAR, A, { fare: 9 })], fuel_purchases: [], allowances: [] },
   }));
   assert.deepEqual([next.deleted, next.edited], [[], []]);
   assert.deepEqual(next.records.trips.map(t => [t.id, t.fare]), [[TRIP, undefined], [CAR, 9]]);
+});
+
+test('a budget saved only on this device uploads like any other record', async () => {
+  const s = server();
+  const budget = row(NEW_ID, A, { amount: 1500, period: 'monthly', start_date: '2026-12-01', end_date: '2026-12-31', extra: 'x' });
+  const result = await syncRecords(s.api, records({ allowances: [budget], pending: [NEW_ID] }), A, new Set());
+  assert.deepEqual(s.log, [`allowances:${NEW_ID}`]);
+  assert.deepEqual(s.tables.allowances, [toDbRow('allowances', budget)]);
+  assert.equal('extra' in s.tables.allowances[0], false);
+  assert.deepEqual([...result.saved], [NEW_ID]);
+});
+
+test('when the account already has a budget online, this device uses it and keeps its own copy out of view', async () => {
+  const online = row(TRIP, A, { amount: 1500 });
+  const s = server({ allowances: [online] });
+  s.api.insert = async () => 'duplicate'; // The database allows one budget per account.
+  const local = records({ allowances: [row(NEW_ID, A, { amount: 3000 })], pending: [NEW_ID] });
+  const next = applySync(local, untouched, await syncRecords(s.api, local, A, new Set()));
+  assert.deepEqual(next.records.allowances.map(a => [a.id, a.amount]), [[TRIP, 1500]]);
+  assert.deepEqual(next.records.pending, []);
 });
 
 test('database rows contain only known fields, with unusable links removed', () => {

@@ -11,29 +11,36 @@ alter table public.vehicles add column if not exists version text;
 alter table public.trips add column if not exists vehicle_name text;
 
 -- Close trips to the old app BEFORE vehicle_name lets it save them. As soon as it can download one trip,
--- it replaces every trip on the phone, and phones may hold the only copy. Skipped once the lock has run.
+-- it replaces every trip on the phone, and phones may hold the only copy. Budgets close too: the old app
+-- never uses them online, and the new app starts saving them. Skipped once the lock has run.
 do $$
 declare
   old_policy record;
+  t text;
 begin
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'users' and column_name = 'password'
   ) then
-    for old_policy in select policyname from pg_policies where schemaname = 'public' and tablename = 'trips' loop
-      execute format('drop policy %I on public.trips', old_policy.policyname);
+    foreach t in array array['trips', 'allowances'] loop
+      for old_policy in select policyname from pg_policies where schemaname = 'public' and tablename = t loop
+        execute format('drop policy %I on public.%I', old_policy.policyname, t);
+      end loop;
+      execute format('alter table public.%I enable row level security', t);
+      execute format('revoke all on public.%I from public, anon, authenticated', t);
+      execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+      execute format('create policy "Own rows until the lock" on public.%I for all to authenticated
+        using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
     end loop;
-    alter table public.trips enable row level security;
-    revoke all on public.trips from public, anon, authenticated;
-    grant select, insert, update, delete on public.trips to authenticated;
-    create policy "Own trips until the lock" on public.trips for all to authenticated
-      using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
   end if;
 end
 $$;
 
 -- The account tool (scripts/accounts.ts) needs these. Newer Supabase projects no longer allow it automatically.
 grant select (id, email) on public.users to service_role;
+
+-- One budget per account, so every device shows the same one. Stops here if an account already has two.
+create unique index if not exists allowances_one_per_user on public.allowances (user_id);
 
 -- Who is an admin. No policies and no grants, so the app can never read or change it.
 create table if not exists public.admin_members (
