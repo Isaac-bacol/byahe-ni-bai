@@ -1,6 +1,6 @@
 // Run: node scripts/fuelprice.test.ts
 import assert from 'node:assert/strict';
-import { applyLiveFeed, createFallbackFuelPriceFeed } from '../src/lib/fuelPriceParser.ts';
+import { applyLiveFeed, createFallbackFuelPriceFeed, parseFuelPriceHtml } from '../src/lib/fuelPriceParser.ts';
 
 // A synced week (Tue Dec 1, 2026) with that week's fuelprice.ph averages.
 const feed = createFallbackFuelPriceFeed(new Date('2026-12-02T09:00:00+08:00'));
@@ -35,5 +35,17 @@ assert.equal(price(applyLiveFeed(history, offline), 'Gasoline'), 71);
 
 // When fuelprice.ph couldn't be reached, saved prices are kept as they are.
 assert.deepEqual(applyLiveFeed(saved, offline).map(p => p.price_per_liter), [63.85, 58.9]);
+
+// The effective date reads the same on Vercel (UTC) and on a phone in the Philippines.
+for (const tz of ['UTC', 'Asia/Manila', 'America/Los_Angeles']) {
+  process.env.TZ = tz;
+  const page = parseFuelPriceHtml('<script>{"dateModified": "2026-12-01"}</script><meta name="description" content="gasoline ₱65.69/L">');
+  assert.deepEqual([page.effectiveDateIso, page.effectiveDateDisplay], ['2026-12-01', 'Dec 1, 2026'], tz);
+  // Backup prices: Wednesday 9 AM and Tuesday 6:30 AM in Manila both belong to the Dec 1 week; Monday 11 PM to Nov 24.
+  const week = (at: string) => { const f = createFallbackFuelPriceFeed(new Date(at)); return [f.effectiveDateIso, f.effectiveDateDisplay, f.nextWeek.targetTuesday]; };
+  assert.deepEqual(week('2026-12-02T09:00:00+08:00'), ['2026-12-01', 'Dec 1, 2026', 'Dec 8, 2026'], tz);
+  assert.deepEqual(week('2026-12-01T06:30:00+08:00'), ['2026-12-01', 'Dec 1, 2026', 'Dec 8, 2026'], tz);
+  assert.deepEqual(week('2026-11-30T23:00:00+08:00'), ['2026-11-24', 'Nov 24, 2026', 'Dec 1, 2026'], tz);
+}
 
 console.log('fuelprice ok');

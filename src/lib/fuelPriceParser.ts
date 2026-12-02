@@ -47,29 +47,30 @@ export interface FuelPriceFeedData {
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Dates here are Philippine calendar days stored as UTC midnight, so they read the same whatever
+// time zone the code runs in (Vercel's servers use UTC; prices change at 6 AM Philippine time).
 export function formatShortDate(date: Date): string {
-  return `${MONTH_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  return `${MONTH_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 }
 
 export function getLatestTuesdayDate(now: Date = new Date()): Date {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = d.getDay(); // 0=Sun, 1=Mon, 2=Tue
-  const diff = (day - 2 + 7) % 7;
-  d.setDate(d.getDate() - diff);
+  const ph = new Date(now.getTime() + 8 * 3600_000);
+  const d = new Date(Date.UTC(ph.getUTCFullYear(), ph.getUTCMonth(), ph.getUTCDate()));
+  const diff = (d.getUTCDay() - 2 + 7) % 7; // 0=Sun, 1=Mon, 2=Tue
+  d.setUTCDate(d.getUTCDate() - diff);
   return d;
 }
 
 export function getNextTuesdayDate(now: Date = new Date()): Date {
-  const latestTue = getLatestTuesdayDate(now);
-  const next = new Date(latestTue);
-  next.setDate(next.getDate() + 7);
+  const next = getLatestTuesdayDate(now);
+  next.setUTCDate(next.getUTCDate() + 7);
   return next;
 }
 
 export function createFallbackFuelPriceFeed(now: Date = new Date()): FuelPriceFeedData {
   const latestTue = getLatestTuesdayDate(now);
   const nextTue = getNextTuesdayDate(now);
-  const nextTueShort = `${MONTH_SHORT[nextTue.getMonth()]} ${nextTue.getDate()}`;
+  const nextTueShort = `${MONTH_SHORT[nextTue.getUTCMonth()]} ${nextTue.getUTCDate()}`;
 
   return {
     source: 'https://www.fuelprice.ph',
@@ -272,7 +273,7 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
   const dateModifiedMatch = homeHtml.match(/"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})"/i);
   if (dateModifiedMatch) {
     const iso = dateModifiedMatch[1];
-    const parsed = new Date(`${iso}T06:00:00+08:00`);
+    const parsed = new Date(`${iso}T00:00:00Z`);
     if (!Number.isNaN(parsed.getTime())) {
       base.effectiveDateIso = iso;
       base.effectiveDateDisplay = formatShortDate(parsed);
