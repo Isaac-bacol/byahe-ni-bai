@@ -1,4 +1,4 @@
-import { BOHOL_MUNICIPALITIES } from './boholData';
+import { BOHOL_MUNICIPALITIES } from './boholData.ts';
 import type { FuelType } from '../types';
 
 export interface ParsedReceiptData {
@@ -101,14 +101,20 @@ export async function preprocessReceiptImage(imageFile: File | Blob): Promise<st
  * Intelligent regex parser tailored for Philippine Fuel Receipts
  * (Petron, Shell, Caltex, Phoenix, Seaoil, Cleanfuel, etc.)
  */
-export function parseReceiptText(text: string): ParsedReceiptData {
+export function parseReceiptText(ocrText: string): ParsedReceiptData {
+  // OCR often reads 1 as l/I and 0 as O inside amounts (e.g. "Php7l.40"); fix those between digits.
+  // Run twice: a fixed letter can make its neighbour count as part of a number ("6O.5O" -> "60.5O" -> "60.50").
+  const fixDigits = (s: string) => s
+    .replace(/(?<=\d)[lI|](?=[\d.,])|(?<=[\d.,])[lI|](?=\d)|(?<=\d[.,]\d)[lI|]/g, '1')
+    .replace(/(?<=\d)[oO](?=[\d.,])|(?<=[\d.,])[oO](?=\d)|(?<=\d[.,]\d)[oO]/g, '0');
+  const text = fixDigits(fixDigits(ocrText));
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
 
   let detectedBrand = 'Petron';
-  let stationName = 'Petron Service Station';
+  let stationName = '';
   let municipality = 'Tagbilaran City';
   let fuelType: FuelType = 'Gasoline';
   let liters = 0;
@@ -117,21 +123,13 @@ export function parseReceiptText(text: string): ParsedReceiptData {
   let date = new Date().toISOString().slice(0, 10);
 
   const upperText = text.toUpperCase();
+  // Big logo text can be split across lines ("P" / "ETRON"), so brands are also matched with spaces removed.
+  const compactText = upperText.replace(/\s+/g, '');
+  const brands = ['Petron', 'Shell', 'Caltex', 'Phoenix', 'Seaoil', 'Cleanfuel'];
+  const foundBrand = brands.find((b) => compactText.includes(b.toUpperCase()));
 
   // 1. Detect Brand
-  if (upperText.includes('PETRON')) {
-    detectedBrand = 'Petron';
-  } else if (upperText.includes('SHELL')) {
-    detectedBrand = 'Shell';
-  } else if (upperText.includes('CALTEX')) {
-    detectedBrand = 'Caltex';
-  } else if (upperText.includes('PHOENIX')) {
-    detectedBrand = 'Phoenix';
-  } else if (upperText.includes('SEAOIL')) {
-    detectedBrand = 'Seaoil';
-  } else if (upperText.includes('CLEANFUEL')) {
-    detectedBrand = 'Cleanfuel';
-  }
+  if (foundBrand) detectedBrand = foundBrand;
 
   // 2. Detect Station Name
   // Check the first 8 lines for station branding or location
@@ -162,7 +160,7 @@ export function parseReceiptText(text: string): ParsedReceiptData {
     if (reg.test(text)) {
       municipality = muni;
       // If station name doesn't have the city, append it nicely
-      if (!stationName.toLowerCase().includes(muni.toLowerCase()) && stationName.split(' ').length <= 3) {
+      if (stationName && !stationName.toLowerCase().includes(muni.toLowerCase()) && stationName.split(' ').length <= 3) {
         stationName = `${stationName} ${muni}`;
       }
       break;
@@ -205,7 +203,21 @@ export function parseReceiptText(text: string): ParsedReceiptData {
   let isPriceEstimated = false;
   let isTotalEstimated = false;
 
-  const volumeRegexes = [
+  // Item line with no labels, as on Petron sales invoices: "1.68  Php71.40  Php120.00" (liters, price, amount).
+  // Used only when liters x price matches the amount, so other number rows can't be mistaken for it.
+  const itemLine = text.match(/\b(\d{1,3}[.,]\d{2,3})\s+(?:PHP|P|₱)\s*(\d{2,3}[.,]\d{2})\s+(?:PHP|P|₱)\s*(\d[\d,]*[.,]\d{2})\b/i);
+  let fromItemLine = false;
+  if (itemLine) {
+    const [l, p, a] = [itemLine[1], itemLine[2], itemLine[3]].map((v) => parseFloat(v.replace(/,(?=\d{3}\b)/g, '').replace(',', '.')));
+    if (p >= 40 && p <= 130 && l > 0.1 && l < 500 && Math.abs(l * p - a) <= Math.max(1, a * 0.01)) {
+      liters = l;
+      pricePerLiter = p;
+      totalCost = a;
+      fromItemLine = true;
+    }
+  }
+
+  const volumeRegexes = fromItemLine ? [] : [
     // Standard volume labels (Volume, Vol, Vol(L), Liters, Qty, LTS)
     /(?:VOLUME|VOL|VOL\s*\(L\)|LITERS|LITRES|QTY|QUANTITY|LTS|LTRS)[\s:()L]*[:=]?\s*([0-9]+[.,][0-9]{1,3})/i,
     /([0-9]+[.,][0-9]{2,3})\s*(?:L|LTR|LITERS|Li|Lt)\b/i,
@@ -224,7 +236,7 @@ export function parseReceiptText(text: string): ParsedReceiptData {
   }
 
   // 6. Detect Unit Price / Price per Liter
-  const priceRegexes = [
+  const priceRegexes = fromItemLine ? [] : [
     /(?:PRICE\s*[/\\]\s*L|UNIT\s*PRICE|P\s*[/\\]\s*L|PRICE\s*PER\s*LITER)[\s:]*(?:PHP|P|₱)?\s*([0-9]+[.,][0-9]{2})/i,
     /@\s*(?:PHP|P|₱)?\s*([0-9]+[.,][0-9]{2})/i,
     /(?:PRICE|U\/P)[\s:]*(?:PHP|P|₱)?\s*([0-9]+[.,][0-9]{2})\s*(?:[/\\]\s*L)?/i,
@@ -242,8 +254,8 @@ export function parseReceiptText(text: string): ParsedReceiptData {
   }
 
   // 7. Detect Total Amount
-  const totalRegexes = [
-    /(?:TOTAL\s*AMOUNT|TOTAL\s*AMT|AMOUNT\s*DUE|TOTAL\s*DUE|NET\s*AMOUNT|TOTAL\s*PHP|TOTAL\s*P|TOTAL)[\s:]*(?:PHP|P|₱)?\s*([0-9,]+(?:\.[0-9]{2})?)/i,
+  const totalRegexes = fromItemLine ? [] : [
+    /(?:TOTAL\s*\(INCL\.?\s*VAT\)|TOTAL\s*AMOUNT|TOTAL\s*AMT|AMOUNT\s*DUE|TOTAL\s*DUE|NET\s*AMOUNT|TOTAL\s*PHP|TOTAL\s*P|TOTAL)[\s:]*(?:PHP|P|₱)?\s*([0-9,]+(?:\.[0-9]{2})?)/i,
     /(?:CASH|PAID|SALES)[\s:]*(?:PHP|P|₱)?\s*([0-9,]+(?:\.[0-9]{2})?)/i,
     /PHP\s*([0-9,]+\.[0-9]{2})/i,
     /₱\s*([0-9,]+(?:\.[0-9]{2})?)/i,
@@ -306,7 +318,7 @@ export function parseReceiptText(text: string): ParsedReceiptData {
   }
 
   // Fallbacks if optical recognition missed specific numbers
-  if (stationName === 'Petron Service Station' && detectedBrand) {
+  if (!stationName) {
     stationName = `${detectedBrand} ${municipality}`;
   }
 
@@ -330,8 +342,7 @@ export function parseReceiptText(text: string): ParsedReceiptData {
 
   // Realistic confidence calculation: only score fields actually detected in raw text
   let confidenceScore = 0;
-  const brandDetected = upperText.includes('PETRON') || upperText.includes('SHELL') || upperText.includes('CALTEX') || upperText.includes('PHOENIX');
-  if (brandDetected) confidenceScore += 20;
+  if (foundBrand) confidenceScore += 20;
   if (dateDetected) confidenceScore += 20;
   if (!isPriceEstimated) confidenceScore += 25;
   if (!isLitersEstimated) confidenceScore += 25;
@@ -347,7 +358,7 @@ export function parseReceiptText(text: string): ParsedReceiptData {
     pricePerLiter,
     totalCost,
     date,
-    rawText: text,
+    rawText: ocrText,
     confidence,
     isPriceEstimated,
     isLitersEstimated,
