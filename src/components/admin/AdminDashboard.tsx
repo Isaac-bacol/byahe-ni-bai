@@ -45,7 +45,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
   const { allUsers: everyAccount, currentUser } = useAuth();
   // Only people who registered: built-in sample accounts and admin sign-ins aren't listed or counted.
   const allUsers = useMemo(
-    () => everyAccount.filter(u => u.role !== 'admin' && !SAMPLE_USER_IDS.has(u.id)),
+    () => everyAccount.filter(u => u.role !== 'admin'), // Sample accounts are no longer loaded at all.
     [everyAccount],
   );
   const {
