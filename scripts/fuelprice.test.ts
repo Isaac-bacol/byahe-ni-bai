@@ -52,6 +52,17 @@ const published = '<div class="nw-fc down"><div class="nw-fc-body"><span class="
   + '<p class="nw-fc-text">Early estimate.</p></div></div>';
 assert.deepEqual([nw(published).headline, nw(published).details, nw(published).direction], ['Diesel will go down ₱1.20 per liter.', 'Early estimate.', 'down']);
 
+// A published estimate as the site shows it (Dec 6, 2026): an <h2> headline and "Price hike · Tue, Dec 8" badge.
+const hike = '<div class="nw-fc up"><div class="nw-fc-body"><span class="nw-fc-badge"><i class="fa-solid fa-caret-up"></i>Price hike · Tue, Dec 8 </span>'
+  + '<h2 class="nw-fc-headline is-brief">Diesel may go up about <span class="nw-hl-up">₱2.00</span> on Tuesday, December 8.</h2>'
+  + '<p class="nw-fc-text is-brief">Industry estimate.</p></div><div class="nw-fc-fuels"><div class="nw-fc-fuel up"><div class="nw-fc-fuel-label">'
+  + '<span class="nw-fc-fuel-name">Gasoline</span></div></div></div></div>';
+assert.deepEqual(nw(hike), { badge: 'Next adjustment · Tue, Dec 8', targetTuesday: 'Tue, Dec 8', headline: 'Diesel may go up about ₱2.00 on Tuesday, December 8.', details: 'Industry estimate.', direction: 'up' });
+// No stray space where a highlighted amount meets a comma.
+assert.equal(nw(hike.replace('</span> on', '</span>, gasoline more on')).headline, 'Diesel may go up about ₱2.00, gasoline more on Tuesday, December 8.');
+// If the headline can't be found, the direction still gives an honest one.
+assert.equal(nw(hike.replace(/<h2.*<\/h2>/, '')).headline, 'Prices may go up');
+
 // Without the next-week card, the home page summary is used; with neither, the app says so.
 assert.deepEqual([nw('<p>page changed</p>').headline, nw().direction], ['Home page summary', 'up']);
 const neither = parseFuelPriceHtml('<script>{"dateModified": "2026-12-01"}</script><meta name="description" content="gasoline ₱65.69/L">').nextWeek;

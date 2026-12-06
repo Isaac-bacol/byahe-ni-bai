@@ -163,6 +163,7 @@ function stripTags(html: string): string {
     .replace(/&#8369;|&peso;/gi, '₱')
     .replace(/&minus;/gi, '-')
     .replace(/\s+/g, ' ')
+    .replace(/ ([,.;:!?])/g, '$1') // a removed tag before punctuation leaves "₱2.00 , gasoline"
     .trim();
 }
 
@@ -372,14 +373,18 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
   else if (/\bmixed\b/i.test(fcClass)) fcDir = 'mixed';
 
   const badgeMatch = fcBlock.match(/<span\b[^>]*class="[^"]*(?:nw-fc-badge|mf-badge)[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
-  const headlineMatch = fcBlock.match(/<div\b[^>]*class="[^"]*(?:nw-fc-headline|mf-headline)[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+  // The headline is a <div> while waiting and an <h2> once an estimate is out; match the tag it opens with.
+  const headlineMatch = fcBlock.match(/<(div|h[1-6]|p)\b[^>]*class="[^"]*(?:nw-fc-headline|mf-headline)[^"]*"[^>]*>([\s\S]*?)<\/\1>/i);
   const textMatch = fcBlock.match(/<p\b[^>]*class="[^"]*(?:nw-fc-text|mf-text)[^"]*"[^>]*>([\s\S]*?)<\/p>/i);
 
   if (badgeMatch || headlineMatch || textMatch) {
-    const rawBadge = badgeMatch ? stripTags(badgeMatch[1]) : base.nextWeek.badge;
-    const targetTuesday = rawBadge.replace(/^Next adjustment\s*·\s*/i, '').trim() || base.nextWeek.targetTuesday;
-    const badgeText = /^next adjustment/i.test(rawBadge) ? rawBadge : `Next adjustment · ${targetTuesday}`;
-    const headlineText = headlineMatch ? stripTags(headlineMatch[1]) : base.nextWeek.headline;
+    // The badge reads "Tue, Dec 8", "Next adjustment · Tue, Dec 8" or "Price hike · Tue, Dec 8": keep the date.
+    const rawBadge = badgeMatch ? stripTags(badgeMatch[1]) : '';
+    const badgeDate = rawBadge.match(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+[A-Za-z]{3,9}\.?\s+\d{1,2}\b/);
+    const targetTuesday = badgeDate ? badgeDate[0] : base.nextWeek.targetTuesday;
+    const badgeText = `Next adjustment · ${targetTuesday}`;
+    const fromDirection = { up: 'Prices may go up', down: 'Prices may go down', mixed: 'Prices may change', flat: 'No estimate yet' }[fcDir];
+    const headlineText = headlineMatch ? stripTags(headlineMatch[2]) : fromDirection;
     const detailsText = textMatch ? stripTags(textMatch[1]) : base.nextWeek.details;
 
     base.nextWeek = {
