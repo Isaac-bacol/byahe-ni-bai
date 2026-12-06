@@ -498,32 +498,30 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                   </div>
 
                   {/* Quick Adjust buttons */}
-                  <div className="pt-3 border-t border-slate-200/50 dark:border-slate-800/60 flex items-center justify-between gap-1.5">
-                    <div className="flex items-center space-x-1">
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAdjust(item.type, -0.50)}
-                        disabled={!current}
-                        className="btn btn-secondary"
-                        title="Decrease by ₱0.50"
-                      >
-                        -0.50
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAdjust(item.type, 0.50)}
-                        disabled={!current}
-                        className="btn btn-secondary"
-                        title="Increase by ₱0.50"
-                      >
-                        +0.50
-                      </button>
-                    </div>
-
+                  {/* Three equal columns that shrink with the card, so Edit never spills past its edge */}
+                  <div className="pt-3 border-t border-slate-200/50 dark:border-slate-800/60 grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdjust(item.type, -0.50)}
+                      disabled={!current}
+                      className="btn btn-secondary px-1 min-w-0"
+                      title="Decrease by ₱0.50"
+                    >
+                      -0.50
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdjust(item.type, 0.50)}
+                      disabled={!current}
+                      className="btn btn-secondary px-1 min-w-0"
+                      title="Increase by ₱0.50"
+                    >
+                      +0.50
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleOpenUpdateModal(item.type)}
-                      className="btn btn-primary"
+                      className="btn btn-primary px-1 min-w-0"
                     >
                       Edit
                     </button>
