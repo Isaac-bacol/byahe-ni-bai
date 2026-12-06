@@ -47,7 +47,12 @@ interface Props {
 }
 
 export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
-  const { allUsers, currentUser } = useAuth();
+  const { allUsers: everyAccount, currentUser } = useAuth();
+  // Only people who registered: built-in sample accounts and admin sign-ins aren't listed or counted.
+  const allUsers = useMemo(
+    () => everyAccount.filter(u => u.role !== 'admin' && !SAMPLE_USER_IDS.has(u.id)),
+    [everyAccount],
+  );
   const {
     fuelPrices,
     trips,
@@ -62,7 +67,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
   const [activeAdminTab, setActiveAdminTab] = useState<'users' | 'fuelwatch' | 'prices' | 'system'>('users');
   const [userSearchTerm, setUserSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'motorist' | 'habal_habal' | 'tricycle' | 'admin'>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'motorist' | 'habal_habal' | 'tricycle'>('all');
 
   // Fuel Price Benchmark State
   const [isPriceModalOpen, setIsPriceModalOpen] = useState(false);
@@ -88,9 +93,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
   const motoristCount = allUsers.filter(u => u.user_type === 'motorist').length;
   const habalCount = allUsers.filter(u => u.user_type === 'habal_habal').length;
   const tricycleCount = allUsers.filter(u => u.user_type === 'tricycle').length;
-  const adminCount = allUsers.filter(u => u.user_type === 'admin').length;
 
-  const sampleCount = allUsers.filter(u => SAMPLE_USER_IDS.has(u.id)).length;
   const priceFor = (fuel: FuelType) => fuelPrices.find(p => p.fuel_type === fuel);
 
   const handleOpenUpdateModal = (fuel: FuelType) => {
@@ -165,7 +168,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
       <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          ['Accounts', String(allUsers.length), `${motoristCount} motorists, ${habalCount + tricycleCount} drivers${sampleCount ? `. Includes ${sampleCount} sample ${sampleCount === 1 ? 'account' : 'accounts'}` : ''}`],
+          ['Accounts', String(allUsers.length), `${motoristCount} motorists, ${habalCount + tricycleCount} drivers`],
           ['Trips recorded', String(trips.length), 'All users'],
           ['Gasoline', priceText(priceFor('Gasoline')), `Per liter. ${priceSource(priceFor('Gasoline'))}, ${priceDate(priceFor('Gasoline'))}`],
           ['Database', supabaseConnected ? 'Connected' : isSyncing ? 'Checking' : 'Offline', supabaseConnected ? 'Supabase' : 'Saving on this device only'],
@@ -262,12 +265,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
             >
               Tricycles ({tricycleCount})
             </button>
-            <button
-              onClick={() => setRoleFilter('admin')}
-              className="chip" aria-pressed={roleFilter === 'admin'}
-            >
-              Admins ({adminCount})
-            </button>
           </div>
 
           {/* Search Input Bar */}
@@ -328,11 +325,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                           <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
                             {u.name}
                           </h3>
-                          {u.role === 'admin' && (
-                            <span className="text-xs font-bold px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-400/30">
-                              Admin
-                            </span>
-                          )}
                         </div>
                         <p className="text-xs text-muted truncate mt-0.5">
                           {u.email}
@@ -362,7 +354,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                         {u.municipality}, Bohol
                       </span>
                     </div>
-                    {SAMPLE_USER_IDS.has(u.id) && <span className="shrink-0 font-semibold">Sample account</span>}
                   </div>
                 </div>
               ))}
@@ -651,7 +642,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
                 <span className="text-xs font-bold text-muted block mb-0.5">Total Users</span>
                 <span className="text-xl sm:text-2xl font-sign font-extrabold text-slate-900 dark:text-white">{allUsers.length}</span>
-                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">{sampleCount ? `Includes ${sampleCount} sample` : 'Accounts'}</span>
+                <span className="text-xs text-blue-600 dark:text-blue-400 block mt-0.5">Accounts</span>
               </div>
 
               <div className="p-3.5 rounded-xl glass-panel-subtle text-center">
