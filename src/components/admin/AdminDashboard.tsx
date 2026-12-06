@@ -312,14 +312,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                   className="rounded-xl glass-panel-subtle p-4 border border-slate-200/70 dark:border-slate-800/80 hover:border-blue-500/40 transition-all flex flex-col justify-between space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-center space-x-3 min-w-0">
-                      <div className="shrink-0">
-                        <img
-                          src={u.avatar_url}
-                          alt={u.name}
-                          className="w-11 h-11 rounded-2xl object-cover border border-slate-200/80 dark:border-slate-700/80 "
-                        />
-                      </div>
+                    <div className="flex items-center min-w-0">
                       <div className="min-w-0">
                         <div className="flex items-center space-x-1.5">
                           <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
