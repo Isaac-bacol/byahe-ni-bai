@@ -34,6 +34,8 @@ export interface FuelPriceFeedData {
   sourceName: 'fuelprice.ph';
   effectiveDateIso: string;
   effectiveDateDisplay: string;
+  /** Where the averages are for, as fuelprice.ph names it: "Central Visayas" or "the Philippines". */
+  area: string;
   summaryText: string;
   gasoline: FuelPriceItemSnapshot;
   diesel: FuelPriceItemSnapshot;
@@ -47,35 +49,37 @@ export interface FuelPriceFeedData {
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Dates here are Philippine calendar days stored as UTC midnight, so they read the same whatever
+// time zone the code runs in (Vercel's servers use UTC; prices change at 6 AM Philippine time).
 export function formatShortDate(date: Date): string {
-  return `${MONTH_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  return `${MONTH_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 }
 
 export function getLatestTuesdayDate(now: Date = new Date()): Date {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const day = d.getDay(); // 0=Sun, 1=Mon, 2=Tue
-  const diff = (day - 2 + 7) % 7;
-  d.setDate(d.getDate() - diff);
+  const ph = new Date(now.getTime() + 8 * 3600_000);
+  const d = new Date(Date.UTC(ph.getUTCFullYear(), ph.getUTCMonth(), ph.getUTCDate()));
+  const diff = (d.getUTCDay() - 2 + 7) % 7; // 0=Sun, 1=Mon, 2=Tue
+  d.setUTCDate(d.getUTCDate() - diff);
   return d;
 }
 
 export function getNextTuesdayDate(now: Date = new Date()): Date {
-  const latestTue = getLatestTuesdayDate(now);
-  const next = new Date(latestTue);
-  next.setDate(next.getDate() + 7);
+  const next = getLatestTuesdayDate(now);
+  next.setUTCDate(next.getUTCDate() + 7);
   return next;
 }
 
 export function createFallbackFuelPriceFeed(now: Date = new Date()): FuelPriceFeedData {
   const latestTue = getLatestTuesdayDate(now);
   const nextTue = getNextTuesdayDate(now);
-  const nextTueShort = `${MONTH_SHORT[nextTue.getMonth()]} ${nextTue.getDate()}`;
+  const nextTueShort = `${MONTH_SHORT[nextTue.getUTCMonth()]} ${nextTue.getUTCDate()}`;
 
   return {
     source: 'https://www.fuelprice.ph',
     sourceName: 'fuelprice.ph',
     effectiveDateIso: latestTue.toISOString().split('T')[0],
     effectiveDateDisplay: formatShortDate(latestTue),
+    area: 'the Philippines',
     summaryText:
       'Philippine pump prices updated every Tuesday 6:00 AM via fuelprice.ph. Check live brand and station comparisons before filling up.',
     gasoline: {
@@ -114,9 +118,8 @@ export function createFallbackFuelPriceFeed(now: Date = new Date()): FuelPriceFe
     nextWeek: {
       badge: `Next adjustment · Tue, ${nextTueShort}`,
       targetTuesday: formatShortDate(nextTue),
-      headline: 'Awaiting weekly MOPS & DOE estimate',
-      details:
-        'Early MOPS-based estimates release on Thursday afternoon, followed by industry estimates on Friday and official oil company notices on Monday.',
+      headline: "Next week's estimate isn't available",
+      details: "Couldn't get next week's estimate from fuelprice.ph. Check fuelprice.ph for the latest.",
       direction: 'flat',
     },
     fetchedAt: now.toISOString(),
@@ -163,6 +166,7 @@ function stripTags(html: string): string {
     .replace(/&#8369;|&peso;/gi, '₱')
     .replace(/&minus;/gi, '-')
     .replace(/\s+/g, ' ')
+    .replace(/ ([,.;:!?])/g, '$1') // a removed tag before punctuation leaves "₱2.00 , gasoline"
     .trim();
 }
 
@@ -272,12 +276,16 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
   const dateModifiedMatch = homeHtml.match(/"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})"/i);
   if (dateModifiedMatch) {
     const iso = dateModifiedMatch[1];
-    const parsed = new Date(`${iso}T06:00:00+08:00`);
+    const parsed = new Date(`${iso}T00:00:00Z`);
     if (!Number.isNaN(parsed.getTime())) {
       base.effectiveDateIso = iso;
       base.effectiveDateDisplay = formatShortDate(parsed);
     }
   }
+
+  // "Average pump prices per liter in Central Visayas as of December 1, 2026."
+  const areaMatch = homeHtml.match(/per liter in ([A-Za-z][A-Za-z .'-]{1,40}?) as of/i);
+  if (areaMatch) base.area = areaMatch[1];
 
   // 2. Meta description summary
   const metaDescMatch =
@@ -355,11 +363,16 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
     }
   }
 
-  // 6. Parse next-week forecast (prefer /fuel-price-next-week card, fallback to homepage mini-forecast)
-  const forecastSourceHtml = nextWeekHtml && /nw-fc/.test(nextWeekHtml) ? nextWeekHtml : homeHtml;
-  const fcMatch = forecastSourceHtml.match(/<div\b[^>]*class="[^"]*(?:nw-fc|mini-forecast)\s*([^"]*)"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/i);
-  const fcBlock = fcMatch ? fcMatch[2] : forecastSourceHtml;
-  const fcClass = fcMatch ? fcMatch[1] : '';
+  // 6. Next adjustment: fuelprice.ph's card on /fuel-price-next-week ("nw-fc up|down|mixed|flat"),
+  // else the home page's mini forecast. Its parts are looked up inside the card, not by where the card
+  // ends, so extra rows in a published estimate can't cut it short.
+  const findCard = (html: string | undefined, cls: string) => {
+    const m = html && new RegExp(`<div\\b[^>]*class="((?:[^"]*\\s)?${cls}(?:\\s[^"]*)?)"`, 'i').exec(html);
+    return m ? { cls: m[1], html: html.slice(m.index, m.index + 6000) } : null;
+  };
+  const card = findCard(nextWeekHtml, 'nw-fc') ?? findCard(homeHtml, 'mini-forecast');
+  const fcBlock = card?.html ?? '';
+  const fcClass = card?.cls ?? '';
 
   let fcDir: FuelAdjustmentDirection = 'flat';
   if (/\bup\b/i.test(fcClass)) fcDir = 'up';
@@ -367,14 +380,18 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
   else if (/\bmixed\b/i.test(fcClass)) fcDir = 'mixed';
 
   const badgeMatch = fcBlock.match(/<span\b[^>]*class="[^"]*(?:nw-fc-badge|mf-badge)[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
-  const headlineMatch = fcBlock.match(/<div\b[^>]*class="[^"]*(?:nw-fc-headline|mf-headline)[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+  // The headline is a <div> while waiting and an <h2> once an estimate is out; match the tag it opens with.
+  const headlineMatch = fcBlock.match(/<(div|h[1-6]|p)\b[^>]*class="[^"]*(?:nw-fc-headline|mf-headline)[^"]*"[^>]*>([\s\S]*?)<\/\1>/i);
   const textMatch = fcBlock.match(/<p\b[^>]*class="[^"]*(?:nw-fc-text|mf-text)[^"]*"[^>]*>([\s\S]*?)<\/p>/i);
 
   if (badgeMatch || headlineMatch || textMatch) {
-    const rawBadge = badgeMatch ? stripTags(badgeMatch[1]) : base.nextWeek.badge;
-    const targetTuesday = rawBadge.replace(/^Next adjustment\s*·\s*/i, '').trim() || base.nextWeek.targetTuesday;
-    const badgeText = /^next adjustment/i.test(rawBadge) ? rawBadge : `Next adjustment · ${targetTuesday}`;
-    const headlineText = headlineMatch ? stripTags(headlineMatch[1]) : base.nextWeek.headline;
+    // The badge reads "Tue, Dec 8", "Next adjustment · Tue, Dec 8" or "Price hike · Tue, Dec 8": keep the date.
+    const rawBadge = badgeMatch ? stripTags(badgeMatch[1]) : '';
+    const badgeDate = rawBadge.match(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s+[A-Za-z]{3,9}\.?\s+\d{1,2}\b/);
+    const targetTuesday = badgeDate ? badgeDate[0] : base.nextWeek.targetTuesday;
+    const badgeText = `Next adjustment · ${targetTuesday}`;
+    const fromDirection = { up: 'Prices may go up', down: 'Prices may go down', mixed: 'Prices may change', flat: 'No estimate yet' }[fcDir];
+    const headlineText = headlineMatch ? stripTags(headlineMatch[2]) : fromDirection;
     const detailsText = textMatch ? stripTags(textMatch[1]) : base.nextWeek.details;
 
     base.nextWeek = {
@@ -396,19 +413,56 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
   return base;
 }
 
+const FUELPRICE_PH = 'https://www.fuelprice.ph';
+
+// Bohol is in Central Visayas. fuelprice.ph keeps the chosen region in a cookie that its area form sets,
+// so pick the region the way a visitor would. Returns the cookies to send, or null if that didn't work
+// (the national averages are then used, and the page says so).
+async function centralVisayasCookies(headers: Record<string, string>): Promise<string | null> {
+  try {
+    const signal = AbortSignal.timeout(4000);
+    const jar = new Map<string, string>();
+    const keep = (res: Response) => res.headers.getSetCookie().forEach(c => {
+      const pair = c.split(';')[0];
+      const eq = pair.indexOf('=');
+      if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1));
+    });
+    const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+
+    const page = await fetch(`${FUELPRICE_PH}/`, { headers, signal });
+    const token = (await page.text()).match(/name="_token" value="([^"]+)"/)?.[1];
+    if (!page.ok || !token) return null;
+    keep(page);
+
+    const picked = await fetch(`${FUELPRICE_PH}/area`, {
+      method: 'POST',
+      redirect: 'manual',
+      signal,
+      headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie() },
+      body: new URLSearchParams({ _token: token, region: 'visayas', official: 'central-visayas' }),
+    });
+    keep(picked);
+    return jar.has('fp_area') ? cookie() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchAndParseFuelPricePh(): Promise<FuelPriceFeedData> {
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (compatible; ByaheNiBai/1.0; +https://www.fuelprice.ph)',
+    Accept: 'text/html,application/xhtml+xml',
+  };
+  const cookie = await centralVisayasCookies(headers);
+  const pageHeaders = cookie ? { ...headers, Cookie: cookie } : headers;
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7000);
 
   try {
-    const headers = {
-      'User-Agent': 'Mozilla/5.0 (compatible; ByaheNiBai/1.0; +https://www.fuelprice.ph)',
-      Accept: 'text/html,application/xhtml+xml',
-    };
-
     const [homeRes, nextWeekRes] = await Promise.all([
-      fetch('https://www.fuelprice.ph/', { headers, signal: controller.signal }),
-      fetch('https://www.fuelprice.ph/fuel-price-next-week', { headers, signal: controller.signal }).catch(() => null),
+      fetch(`${FUELPRICE_PH}/`, { headers: pageHeaders, signal: controller.signal }),
+      fetch(`${FUELPRICE_PH}/fuel-price-next-week`, { headers: pageHeaders, signal: controller.signal }).catch(() => null),
     ]);
 
     if (!homeRes.ok) {

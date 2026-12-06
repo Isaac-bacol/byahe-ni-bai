@@ -42,7 +42,12 @@ interface Props {
 }
 
 export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
-  const { allUsers, currentUser } = useAuth();
+  const { allUsers: everyAccount, currentUser } = useAuth();
+  // Only people who registered: built-in sample accounts and admin sign-ins aren't listed or counted.
+  const allUsers = useMemo(
+    () => everyAccount.filter(u => u.role !== 'admin' && !SAMPLE_USER_IDS.has(u.id)),
+    [everyAccount],
+  );
   const {
     fuelPrices,
     trips,
@@ -57,7 +62,7 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
 
   const [activeAdminTab, setActiveAdminTab] = useState<'users' | 'fuelwatch' | 'prices' | 'system'>('users');
   const [userSearchTerm, setUserSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'motorist' | 'habal_habal' | 'tricycle' | 'admin'>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'motorist' | 'habal_habal' | 'tricycle'>('all');
 
   // Fuel Price Benchmark State
   const [isPriceModalOpen, setIsPriceModalOpen] = useState(false);
@@ -83,7 +88,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
   const motoristCount = allUsers.filter(u => u.user_type === 'motorist').length;
   const habalCount = allUsers.filter(u => u.user_type === 'habal_habal').length;
   const tricycleCount = allUsers.filter(u => u.user_type === 'tricycle').length;
-  const adminCount = allUsers.filter(u => u.user_type === 'admin').length;
 
   const priceFor = (fuel: FuelType) => fuelPrices.find(p => p.fuel_type === fuel);
 
@@ -256,12 +260,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
             >
               Tricycles ({tricycleCount})
             </button>
-            <button
-              onClick={() => setRoleFilter('admin')}
-              className="chip" aria-pressed={roleFilter === 'admin'}
-            >
-              Admins ({adminCount})
-            </button>
           </div>
 
           {/* Search Input Bar */}
@@ -322,11 +320,6 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                           <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
                             {u.name}
                           </h3>
-                          {u.role === 'admin' && (
-                            <span className="text-xs font-bold px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-400/30">
-                              Admin
-                            </span>
-                          )}
                         </div>
                         <p className="text-xs text-muted truncate mt-0.5">
                           {u.email}
@@ -500,32 +493,30 @@ export const AdminDashboard: React.FC<Props> = ({ onNavigate }) => {
                   </div>
 
                   {/* Quick Adjust buttons */}
-                  <div className="pt-3 border-t border-slate-200/50 dark:border-slate-800/60 flex items-center justify-between gap-1.5">
-                    <div className="flex items-center space-x-1">
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAdjust(item.type, -0.50)}
-                        disabled={!current}
-                        className="btn btn-secondary"
-                        title="Decrease by ₱0.50"
-                      >
-                        -0.50
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAdjust(item.type, 0.50)}
-                        disabled={!current}
-                        className="btn btn-secondary"
-                        title="Increase by ₱0.50"
-                      >
-                        +0.50
-                      </button>
-                    </div>
-
+                  {/* Three equal columns that shrink with the card, so Edit never spills past its edge */}
+                  <div className="pt-3 border-t border-slate-200/50 dark:border-slate-800/60 grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdjust(item.type, -0.50)}
+                      disabled={!current}
+                      className="btn btn-secondary px-1 min-w-0"
+                      title="Decrease by ₱0.50"
+                    >
+                      -0.50
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickAdjust(item.type, 0.50)}
+                      disabled={!current}
+                      className="btn btn-secondary px-1 min-w-0"
+                      title="Increase by ₱0.50"
+                    >
+                      +0.50
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleOpenUpdateModal(item.type)}
-                      className="btn btn-primary"
+                      className="btn btn-primary px-1 min-w-0"
                     >
                       Edit
                     </button>
