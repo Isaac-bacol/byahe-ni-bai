@@ -38,6 +38,7 @@ export const PriceComparisonView: React.FC<Props> = ({ onOpenWhatsNew, onBack })
     };
   }, [feed.brands]);
 
+  const areaLabel = feed.area === 'the Philippines' || !feed.area ? 'Philippine' : feed.area;
   const fuelCards = [
     {
       label: 'Gasoline (RON 91)',
@@ -45,7 +46,7 @@ export const PriceComparisonView: React.FC<Props> = ({ onOpenWhatsNew, onBack })
       change: feed.gasoline.change,
       changeText: feed.gasoline.changeText,
       direction: feed.gasoline.direction,
-      rangeText: feed.gasoline.rangeText || 'Philippine Pump Avg',
+      rangeText: feed.gasoline.rangeText || `${areaLabel} avg`,
       url: 'https://www.fuelprice.ph/gasoline-price-philippines',
     },
     {
@@ -54,7 +55,7 @@ export const PriceComparisonView: React.FC<Props> = ({ onOpenWhatsNew, onBack })
       change: feed.diesel.change,
       changeText: feed.diesel.changeText,
       direction: feed.diesel.direction,
-      rangeText: feed.diesel.rangeText || 'Philippine Pump Avg',
+      rangeText: feed.diesel.rangeText || `${areaLabel} avg`,
       url: 'https://www.fuelprice.ph/diesel-price-philippines',
     },
     {
@@ -63,7 +64,7 @@ export const PriceComparisonView: React.FC<Props> = ({ onOpenWhatsNew, onBack })
       change: feed.premium95.change,
       changeText: feed.premium95.changeText,
       direction: feed.premium95.direction,
-      rangeText: 'RON 95 National Avg',
+      rangeText: `RON 95 · ${areaLabel} avg`,
       url: 'https://www.fuelprice.ph/gasoline-price-philippines',
     },
     {
@@ -72,7 +73,7 @@ export const PriceComparisonView: React.FC<Props> = ({ onOpenWhatsNew, onBack })
       change: feed.kerosene.change,
       changeText: feed.kerosene.changeText,
       direction: feed.kerosene.direction,
-      rangeText: feed.kerosene.rangeText || 'Philippine Pump Avg',
+      rangeText: feed.kerosene.rangeText || `${areaLabel} avg`,
       url: 'https://www.fuelprice.ph/kerosene-price-philippines',
     },
   ];
@@ -103,7 +104,7 @@ export const PriceComparisonView: React.FC<Props> = ({ onOpenWhatsNew, onBack })
           <div>
             <h2 className="text-lg font-bold text-ink dark:text-white">This week's pump prices</h2>
             <p className="text-sm text-muted">
-              {feed.isLiveSynced ? 'Updated from' : 'Saved estimate based on'} fuelprice.ph, effective {feed.effectiveDateDisplay}
+              {feed.isLiveSynced ? 'Updated from' : 'Saved estimate based on'} fuelprice.ph ({areaLabel} average), effective {feed.effectiveDateDisplay}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -68,6 +68,12 @@ assert.deepEqual([nw('<p>page changed</p>').headline, nw().direction], ['Home pa
 const neither = parseFuelPriceHtml('<script>{"dateModified": "2026-12-01"}</script><meta name="description" content="gasoline ₱65.69/L">').nextWeek;
 assert.equal(neither.headline, "Next week's estimate isn't available");
 
+// The area the averages are for comes from the page's own sentence.
+const cvPage = '<p>Average pump prices per liter in Central Visayas as of December 1, 2026.</p>';
+assert.equal(parseFuelPriceHtml(cvPage).area, 'Central Visayas');
+assert.equal(parseFuelPriceHtml('<p>Average pump prices per liter in the Philippines as of December 1, 2026.</p>').area, 'the Philippines');
+assert.equal(parseFuelPriceHtml('<p>page changed</p>').area, 'the Philippines', 'unknown pages are not labeled as a region');
+
 // The effective date reads the same on Vercel (UTC) and on a phone in the Philippines.
 for (const tz of ['UTC', 'Asia/Manila', 'America/Los_Angeles']) {
   process.env.TZ = tz;

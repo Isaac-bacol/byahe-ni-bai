@@ -19,7 +19,7 @@ export interface BoholAdvisoryItem {
   sourceLabel?: string;
 }
 
-const FEED_CACHE_KEY = 'byahe_fuelprice_feed_v1';
+const FEED_CACHE_KEY = 'byahe_fuelprice_feed_v2'; // v2: Central Visayas prices (v1 held national averages)
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour cache, refreshes automatically each week/hour
 
 function formatSignedPeso(amount: number): string {

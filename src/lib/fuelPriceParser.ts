@@ -34,6 +34,8 @@ export interface FuelPriceFeedData {
   sourceName: 'fuelprice.ph';
   effectiveDateIso: string;
   effectiveDateDisplay: string;
+  /** Where the averages are for, as fuelprice.ph names it: "Central Visayas" or "the Philippines". */
+  area: string;
   summaryText: string;
   gasoline: FuelPriceItemSnapshot;
   diesel: FuelPriceItemSnapshot;
@@ -77,6 +79,7 @@ export function createFallbackFuelPriceFeed(now: Date = new Date()): FuelPriceFe
     sourceName: 'fuelprice.ph',
     effectiveDateIso: latestTue.toISOString().split('T')[0],
     effectiveDateDisplay: formatShortDate(latestTue),
+    area: 'the Philippines',
     summaryText:
       'Philippine pump prices updated every Tuesday 6:00 AM via fuelprice.ph. Check live brand and station comparisons before filling up.',
     gasoline: {
@@ -280,6 +283,10 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
     }
   }
 
+  // "Average pump prices per liter in Central Visayas as of December 1, 2026."
+  const areaMatch = homeHtml.match(/per liter in ([A-Za-z][A-Za-z .'-]{1,40}?) as of/i);
+  if (areaMatch) base.area = areaMatch[1];
+
   // 2. Meta description summary
   const metaDescMatch =
     homeHtml.match(/<meta\s+name="description"\s+content="([^"]+)"/i) ||
@@ -406,19 +413,56 @@ export function parseFuelPriceHtml(homeHtml: string, nextWeekHtml?: string): Fue
   return base;
 }
 
+const FUELPRICE_PH = 'https://www.fuelprice.ph';
+
+// Bohol is in Central Visayas. fuelprice.ph keeps the chosen region in a cookie that its area form sets,
+// so pick the region the way a visitor would. Returns the cookies to send, or null if that didn't work
+// (the national averages are then used, and the page says so).
+async function centralVisayasCookies(headers: Record<string, string>): Promise<string | null> {
+  try {
+    const signal = AbortSignal.timeout(4000);
+    const jar = new Map<string, string>();
+    const keep = (res: Response) => res.headers.getSetCookie().forEach(c => {
+      const pair = c.split(';')[0];
+      const eq = pair.indexOf('=');
+      if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1));
+    });
+    const cookie = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+
+    const page = await fetch(`${FUELPRICE_PH}/`, { headers, signal });
+    const token = (await page.text()).match(/name="_token" value="([^"]+)"/)?.[1];
+    if (!page.ok || !token) return null;
+    keep(page);
+
+    const picked = await fetch(`${FUELPRICE_PH}/area`, {
+      method: 'POST',
+      redirect: 'manual',
+      signal,
+      headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie() },
+      body: new URLSearchParams({ _token: token, region: 'visayas', official: 'central-visayas' }),
+    });
+    keep(picked);
+    return jar.has('fp_area') ? cookie() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchAndParseFuelPricePh(): Promise<FuelPriceFeedData> {
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (compatible; ByaheNiBai/1.0; +https://www.fuelprice.ph)',
+    Accept: 'text/html,application/xhtml+xml',
+  };
+  const cookie = await centralVisayasCookies(headers);
+  const pageHeaders = cookie ? { ...headers, Cookie: cookie } : headers;
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7000);
 
   try {
-    const headers = {
-      'User-Agent': 'Mozilla/5.0 (compatible; ByaheNiBai/1.0; +https://www.fuelprice.ph)',
-      Accept: 'text/html,application/xhtml+xml',
-    };
-
     const [homeRes, nextWeekRes] = await Promise.all([
-      fetch('https://www.fuelprice.ph/', { headers, signal: controller.signal }),
-      fetch('https://www.fuelprice.ph/fuel-price-next-week', { headers, signal: controller.signal }).catch(() => null),
+      fetch(`${FUELPRICE_PH}/`, { headers: pageHeaders, signal: controller.signal }),
+      fetch(`${FUELPRICE_PH}/fuel-price-next-week`, { headers: pageHeaders, signal: controller.signal }).catch(() => null),
     ]);
 
     if (!homeRes.ok) {
