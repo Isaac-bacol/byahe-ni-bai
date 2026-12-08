@@ -224,6 +224,7 @@ const Planner: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const heading = useRef<number | null>(null);
   const offCount = useRef(0);
   const lastReroute = useRef(0);
+  const rerouting = useRef(false);
   const announced = useRef<{ far: number; near: number }>({ far: -1, near: -1 });
   const mutedRef = useRef(false);
   mutedRef.current = muted;
@@ -571,18 +572,22 @@ const Planner: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const snap = snapToLine(fix, route.line, route.cum);
     setAlongM(snap.alongM);
 
-    if (dest && snap.offM > Math.max(40, fix.accuracy)) {
+    // Off the route by over 30 m (or the GPS error, if worse) on 2 fixes in a row: ask for a new route.
+    // One request at a time, 5 s apart after a success; a failed request retries on the next off-route fixes.
+    if (dest && snap.offM > Math.max(30, fix.accuracy)) {
       offCount.current += 1;
-      if (offCount.current >= 3 && Date.now() - lastReroute.current > 15000) {
-        lastReroute.current = Date.now();
+      if (offCount.current >= 2 && !rerouting.current && Date.now() - lastReroute.current > 5000) {
+        rerouting.current = true;
         offCount.current = 0;
         fetchRoute(fix, dest)
           .then(r => {
+            lastReroute.current = Date.now();
             announced.current = { far: -1, near: -1 };
             setRoute(r);
             speak('Route updated.');
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => { rerouting.current = false; });
       }
     } else offCount.current = 0;
 
