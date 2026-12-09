@@ -25,7 +25,12 @@ import { TutorialModal } from './components/common/TutorialModal';
 
 const AppContent: React.FC = () => {
   const { currentUser, isAuthenticated, logout, acceptTermsAndPrivacy } = useAuth();
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setTab] = useState<string>('dashboard');
+  // Every page change starts at the top, even when clicking the page already open.
+  const setActiveTab = (tab: string) => {
+    setTab(tab);
+    window.scrollTo(0, 0);
+  };
   const [isAddTripOpen, setIsAddTripOpen] = useState<boolean>(false);
   const [isSupabaseConfigOpen, setIsSupabaseConfigOpen] = useState<boolean>(false);
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState<boolean>(false);
